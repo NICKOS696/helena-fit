@@ -7,16 +7,36 @@ import { HeartHandshake, ChevronRight, Users } from 'lucide-react'
 const fmtDate = (d?: string) =>
   d ? new Date(d).toLocaleDateString('ru-RU') : '—'
 
-// Статус отчётности клиента: следующий замер ждём через месяц после последнего
-const reportStatus = (c: any): { text: string; cls: string } => {
-  if (!c.lastMeasurement) return { text: 'замеров нет', cls: 'bg-amber-50 text-amber-700' }
+// Отчётность клиента: когда сдал замеры по факту и когда следующие по плану
+// (через месяц после последних)
+const pluralDays = (n: number) => {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return 'день'
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'дня'
+  return 'дней'
+}
+const reportStatus = (
+  c: any,
+): { fact: string | null; plan: string | null; text: string; cls: string } => {
+  if (!c.lastMeasurement)
+    return { fact: null, plan: null, text: 'ждём первые замеры', cls: 'bg-amber-50 text-amber-700' }
   const last = new Date(c.lastMeasurement.date)
   const due = new Date(last)
   due.setMonth(due.getMonth() + 1)
-  const daysLeft = Math.ceil((due.getTime() - Date.now()) / 86400000)
-  if (daysLeft < 0) return { text: `пора замеры · был ${fmtDate(c.lastMeasurement.date)}`, cls: 'bg-red-50 text-red-600' }
-  if (daysLeft <= 3) return { text: `замеры ${fmtDate(due.toISOString())}`, cls: 'bg-primary/10 text-primary-dark' }
-  return { text: `замер ${fmtDate(c.lastMeasurement.date)}`, cls: 'bg-gray-100 text-gray-500' }
+  const today = new Date()
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const daysLeft = Math.round((day(due) - day(today)) / 86400000)
+  const fact = fmtDate(c.lastMeasurement.date)
+  const plan = fmtDate(due.toISOString())
+  if (daysLeft < 0) {
+    const n = -daysLeft
+    return { fact, plan, text: `просрочено на ${n} ${pluralDays(n)}`, cls: 'bg-red-50 text-red-600' }
+  }
+  if (daysLeft === 0) return { fact, plan, text: 'сегодня', cls: 'bg-primary/10 text-primary-dark' }
+  if (daysLeft <= 3)
+    return { fact, plan, text: `через ${daysLeft} ${pluralDays(daysLeft)}`, cls: 'bg-primary/10 text-primary-dark' }
+  return { fact, plan, text: `через ${daysLeft} ${pluralDays(daysLeft)}`, cls: 'bg-gray-100 text-gray-500' }
 }
 
 export const ClientsPage = () => {
@@ -30,7 +50,14 @@ export const ClientsPage = () => {
   const active = clients.filter((c) => c.status === 'ACTIVE')
   const archived = clients.filter((c) => c.status !== 'ACTIVE')
 
-  const renderRow = (c: any) => (
+  const renderRow = (c: any) => {
+    const st = reportStatus(c)
+    const chip = (
+      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${st.cls}`}>
+        {st.text}
+      </span>
+    )
+    return (
     <button
       key={c.id}
       onClick={() => navigate(`/clients/${c.id}`)}
@@ -52,34 +79,57 @@ export const ClientsPage = () => {
         </p>
         <p className="text-sm text-gray-500 truncate">
           {c.user?.username ? `@${c.user.username} · ` : ''}ID {c.user?.telegramId}
+          <span className="hidden sm:inline text-gray-400"> · клиент с {fmtDate(c.startedAt)}</span>
         </p>
-        {/* На мобильных даты под именем */}
-        <p className="text-xs text-gray-400 sm:hidden mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>с {fmtDate(c.startedAt)}</span>
-          {c.status === 'ACTIVE' && (
-            <span className={`px-2 py-0.5 rounded-full font-medium ${reportStatus(c).cls}`}>
-              {reportStatus(c).text}
-            </span>
+        {/* На мобильных отчётность под именем */}
+        <div className="text-xs text-gray-500 sm:hidden mt-1.5 space-y-1">
+          {st.fact ? (
+            <>
+              <p>
+                Сдал замеры: <span className="font-medium text-gray-800">{st.fact}</span>
+              </p>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>
+                  Следующие: <span className="font-medium text-gray-800">{st.plan}</span>
+                </span>
+                {c.status === 'ACTIVE' && chip}
+              </p>
+            </>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>Замеров ещё нет</span>
+              {c.status === 'ACTIVE' && chip}
+            </p>
           )}
-        </p>
+        </div>
       </div>
-      <div className="text-right text-sm text-gray-500 flex-shrink-0 hidden sm:block">
-        <p>клиент с {fmtDate(c.startedAt)}</p>
-        {c.status === 'ACTIVE' ? (
-          <span
-            className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${reportStatus(c).cls}`}
-          >
-            {reportStatus(c).text}
-          </span>
+      {/* На компьютере — два столбца: факт и план */}
+      <div className="hidden sm:flex items-center gap-6 flex-shrink-0 text-sm">
+        {st.fact ? (
+          <>
+            <div className="w-28">
+              <p className="text-xs text-gray-400">Сдал замеры</p>
+              <p className="font-medium text-gray-800">{st.fact}</p>
+            </div>
+            <div className="w-48">
+              <p className="text-xs text-gray-400">Следующие по плану</p>
+              <p className="font-medium text-gray-800 flex items-center gap-2">
+                {st.plan}
+                {c.status === 'ACTIVE' && chip}
+              </p>
+            </div>
+          </>
         ) : (
-          <p>
-            {c.lastMeasurement ? `замер: ${fmtDate(c.lastMeasurement.date)}` : 'замеров нет'}
-          </p>
+          <div className="w-[21.5rem]">
+            <p className="text-xs text-gray-400">Замеров ещё нет</p>
+            <p>{c.status === 'ACTIVE' ? chip : <span className="text-gray-400">—</span>}</p>
+          </div>
         )}
       </div>
       <ChevronRight className="w-5 h-5 text-gray-300 flex-shrink-0" />
     </button>
-  )
+    )
+  }
 
   return (
     <div className="p-4 md:p-8">
