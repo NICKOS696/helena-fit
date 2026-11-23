@@ -592,11 +592,24 @@ export const ClientCardPage = () => {
                       )
                     return (
                       <div key={a.key} className="relative group">
-                        <AuthImage
-                          src={adminClientsApi.photoFileUrl(id!, p.id)}
-                          className="aspect-[3/4] w-full object-cover rounded-lg"
-                        />
-                        <span className="absolute bottom-1 left-1 text-[10px] text-white bg-black/40 px-1.5 py-0.5 rounded">
+                        {/* Клик — фото на весь экран с приближением (работает и для первого отчёта) */}
+                        <div
+                          className="cursor-zoom-in"
+                          title="Открыть на весь экран"
+                          onClick={() =>
+                            setFullscreen({
+                              label: `${a.label} · ${fmtDate(d.date)}`,
+                              a: { id: p.id, caption: fmtDate(d.date) },
+                              b: null,
+                            })
+                          }
+                        >
+                          <AuthImage
+                            src={adminClientsApi.photoFileUrl(id!, p.id)}
+                            className="aspect-[3/4] w-full object-cover rounded-lg"
+                          />
+                        </div>
+                        <span className="pointer-events-none absolute bottom-1 left-1 text-[10px] text-white bg-black/40 px-1.5 py-0.5 rounded">
                           {a.label}
                         </span>
                         <button
