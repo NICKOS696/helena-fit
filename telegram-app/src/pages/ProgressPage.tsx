@@ -1,3 +1,4 @@
+import { compressImage } from '../utils/compressImage'
 import { useState, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
@@ -512,7 +513,10 @@ export const ProgressPage = () => {
       for (const a of ANGLES) {
         const p = pendingPhotos[a.key]
         // Для прошлого отчёта передаём его дату — фото попадёт в тот же день
-        if (p) await clientsApi.addPhoto(p.file, a.key, photoDay ? formDay?.date : undefined)
+        if (p) {
+          const file = await compressImage(p.file)
+          await clientsApi.addPhoto(file, a.key, photoDay ? formDay?.date : undefined)
+        }
       }
     },
     onSuccess: () => {
@@ -525,8 +529,10 @@ export const ProgressPage = () => {
     onError: (e: any) => {
       qc.invalidateQueries({ queryKey: ['client-photos'] })
       alert(
-        e?.response?.data?.message ||
-          'Не удалось загрузить фото. Проверьте соединение и попробуйте ещё раз.',
+        e?.response?.status === 413
+          ? 'Фото слишком большое. Попробуй выбрать другое или сделать снимок заново.'
+          : e?.response?.data?.message ||
+              'Не удалось загрузить фото. Проверь соединение и попробуй ещё раз.',
       )
     },
   })
