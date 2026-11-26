@@ -193,7 +193,7 @@ scp -r dist root@85.239.63.189:/var/www/helena-fit/admin-panel/
 
 ### 7.1 Установите webhook для бота:
 ```bash
-curl -X POST "https://api.telegram.org/bot8676161809:AAEUArS36PzRCE3-7v45lUCPG-sgzCuB5b0/setWebhook?url=https://85.239.63.189/api/telegram/webhook"
+curl -X POST "https://api.telegram.org/bot<ТОКЕН_БОТА>/setWebhook?url=https://85.239.63.189/api/telegram/webhook"
 ```
 
 ### 7.2 Настройте Mini App в BotFather:

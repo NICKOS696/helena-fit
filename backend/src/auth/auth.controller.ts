@@ -1,4 +1,5 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Req, HttpException, HttpStatus } from '@nestjs/common';
+import { LoginThrottle } from './login-throttle';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
@@ -24,8 +25,24 @@ export class AuthController {
   }
 
   @Post('admin/login')
-  async loginAdmin(@Body() body: { username: string; password: string }) {
-    const admin = await this.authService.validateAdmin(body.username, body.password);
-    return this.authService.loginAdmin(admin);
+  async loginAdmin(@Req() req, @Body() body: { username: string; password: string }) {
+    // Защита от перебора пароля: после нескольких неверных попыток вход
+    // с этого адреса временно закрывается.
+    const ip = String(req.headers['x-real-ip'] || req.ip || 'unknown');
+    const wait = LoginThrottle.blockedFor(ip, body?.username);
+    if (wait > 0) {
+      throw new HttpException(
+        `Слишком много попыток входа. Попробуйте через ${Math.ceil(wait / 60)} мин.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    try {
+      const admin = await this.authService.validateAdmin(body?.username, body?.password);
+      LoginThrottle.reset(ip);
+      return this.authService.loginAdmin(admin);
+    } catch (e) {
+      LoginThrottle.fail(ip, body?.username);
+      throw e;
+    }
   }
 }

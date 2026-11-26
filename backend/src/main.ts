@@ -17,6 +17,9 @@ async function bootstrap() {
     rawBody: true,
   });
 
+  // Не сообщаем наружу, на чём работает сервер
+  app.disable('x-powered-by');
+
   // Увеличиваем лимит размера body до 50MB
   app.use(require('express').json({ limit: '50mb' }));
   app.use(require('express').urlencoded({ limit: '50mb', extended: true }));
