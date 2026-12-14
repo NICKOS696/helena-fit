@@ -1,5 +1,6 @@
 // Новогодняя кайма по низу фото рецепта: фото от карточки отделяет не линия,
-// а цепочка белых снежинок разного размера, уложенных волной.
+// а цепочка золотых снежинок разного размера, уложенных волной (в тон рамке).
+const GOLD = '#C9A96A'
 const FLAKES: { x: number; y: number; r: number; rot: number }[] = [
   { x: 5, y: 34, r: 4.2, rot: 10 },
   { x: 19, y: 29.5, r: 7.6, rot: 0 },
@@ -20,18 +21,25 @@ const FLAKES: { x: number; y: number; r: number; rot: number }[] = [
 const flakePath = (r: number) =>
   `M0 0V${-r} M0 ${-r * 0.42}l${r * 0.3} ${-r * 0.26} M0 ${-r * 0.42}l${-r * 0.3} ${-r * 0.26} M0 ${-r * 0.7}l${r * 0.2} ${-r * 0.18} M0 ${-r * 0.7}l${-r * 0.2} ${-r * 0.18}`
 
-const Flake = ({ x, y, r, rot }: { x: number; y: number; r: number; rot: number }) => (
-  <g transform={`translate(${x} ${y}) rotate(${rot})`} strokeWidth={Math.max(1.1, r * 0.2)}>
-    {[0, 60, 120, 180, 240, 300].map((a) => (
-      <path key={a} transform={`rotate(${a})`} d={flakePath(r)} />
-    ))}
-    <circle r={r * 0.16} fill="#fff" stroke="none" />
-  </g>
-)
+const Flake = ({ x, y, r, rot }: { x: number; y: number; r: number; rot: number }) => {
+  const w = Math.max(0.75, r * 0.15)
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      {[0, 60, 120, 180, 240, 300].map((a) => (
+        <g key={a} transform={`rotate(${a})`}>
+          {/* белая подложка — чтобы золото читалось и на фото */}
+          <path d={flakePath(r)} stroke="#fff" strokeWidth={w + 1.3} />
+          <path d={flakePath(r)} stroke={GOLD} strokeWidth={w} />
+        </g>
+      ))}
+      <circle r={r * 0.14} fill={GOLD} />
+    </g>
+  )
+}
 
 export const NewYearSnowflakes = () => (
   <svg
-    className="pointer-events-none absolute -bottom-px left-0 w-full h-auto drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.18)]"
+    className="pointer-events-none absolute -bottom-px left-0 w-full h-auto"
     viewBox="0 0 180 48"
     aria-hidden
   >
@@ -40,7 +48,7 @@ export const NewYearSnowflakes = () => (
       fill="#fff"
       d="M0 48V35C15 29 30 29 45 34S75 41 90 36S120 29 135 33S165 40 180 34V48Z"
     />
-    <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       {FLAKES.map((f, i) => (
         <Flake key={i} {...f} />
       ))}
