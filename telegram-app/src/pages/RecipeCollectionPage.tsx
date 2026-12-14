@@ -408,7 +408,6 @@ export const RecipeCollectionPage = () => {
             соседние карточки с разной длиной названия выровнены */}
         <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
           <h3 className="text-sm font-semibold leading-[1.3] tracking-[-0.01em] text-text-primary mb-2 line-clamp-2 min-h-[2.6em]">
-            {recipe.isNewYear && <span className="mr-1">🎄</span>}
             {recipe.title}
           </h3>
 
