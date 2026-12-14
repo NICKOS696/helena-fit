@@ -20,6 +20,7 @@ import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
 import { haptic } from '@/lib/telegram'
 import { ArrowLeft, Clock, Lock, Flame, Heart, Search, X, ShoppingBag, Copy, Share2, Check, ChevronDown, UtensilsCrossed } from 'lucide-react'
 import clsx from 'clsx'
+import { NewYearGarland } from '@/components/NewYearGarland'
 import { pluralize } from '@/utils/plural'
 import { thumbUrl, thumbFallback, optUrl } from '@/utils/thumb'
 
@@ -324,6 +325,113 @@ export const RecipeCollectionPage = () => {
     )
   }
 
+  // Карточка рецепта — общая для сетки сборника и блока бесплатных рецептов
+    // Рецепт «новый» первые 7 дней после добавления
+    const isNewRecipe = (r: any) =>
+      r.createdAt &&
+      Date.now() - new Date(r.createdAt).getTime() < 7 * 24 * 3600 * 1000
+
+    const renderCard = (recipe: any) => (
+      <div
+        key={recipe.id}
+        onClick={() =>
+          !recipe.locked && navigate(`/recipes/${id}/recipe/${recipe.id}`)
+        }
+        className={clsx(
+          'bg-white rounded-2xl overflow-hidden shadow-card flex flex-col',
+          recipe.isNewYear && 'ring-[1.5px] ring-[#C9A96A]',
+          !recipe.locked && 'cursor-pointer active:scale-95 transition-transform'
+        )}
+      >
+        {/* Image */}
+        <div className="relative">
+          {recipe.coverImage ? (
+            <img
+              src={thumbUrl(recipe.coverImage)}
+              onError={thumbFallback(recipe.coverImage)}
+              loading="lazy"
+              alt={recipe.title}
+              className="w-full h-48 object-cover bg-gray-100"
+              style={{ objectPosition: recipe.coverImagePosition || 'center' }}
+            />
+          ) : (
+            <div className="w-full h-48 bg-gray-100" />
+          )}
+          {/* Новогодняя гирлянда по верхнему краю фото */}
+          {recipe.isNewYear && <NewYearGarland />}
+          {recipe.locked && (
+            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+              <Lock className="w-8 h-8 text-white" />
+            </div>
+          )}
+          {/* Favorite Button */}
+          {!recipe.locked && (
+            <div className={clsx('absolute right-2', recipe.isNewYear ? 'top-[30px]' : 'top-2')}>
+              <FavoriteButton
+                recipeId={recipe.id}
+                isFavorite={recipe.isFavorite || false}
+                size="sm"
+              />
+            </div>
+          )}
+          {/* Кнопка «в список покупок» */}
+          {shoppingEnabled && !recipe.locked && collection.hasAccess && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                toggleInList(recipe)
+              }}
+              aria-label="В список покупок"
+              className={clsx(
+                'absolute left-2 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors',
+                recipe.isNewYear ? 'top-[30px]' : 'top-2',
+                listIds.has(recipe.id)
+                  ? 'bg-primary-light text-white'
+                  : 'bg-white/95 text-primary-dark',
+              )}
+            >
+              {listIds.has(recipe.id) ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <ShoppingBag className="w-4 h-4" />
+              )}
+            </button>
+          )}
+          {/* Бейдж NEW — первые 7 дней после добавления рецепта */}
+          {isNewRecipe(recipe) && !recipe.isNewYear && (
+            <span className="absolute bottom-2 right-2 bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-md">
+              New
+            </span>
+          )}
+        </div>
+
+        {/* Content: тянется на высоту ряда, статы прижаты к низу —
+            соседние карточки с разной длиной названия выровнены */}
+        <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
+          <h3 className="text-sm font-semibold leading-[1.3] tracking-[-0.01em] text-text-primary mb-2 line-clamp-2 min-h-[2.6em]">
+            {recipe.isNewYear && <span className="mr-1">🎄</span>}
+            {recipe.title}
+          </h3>
+
+          {/* Stats */}
+          <div className="flex items-center gap-3 text-xs text-text-secondary mt-auto">
+            {recipe.caloriesPerServing && (
+              <div className="flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5" />
+                <span>{recipe.caloriesPerServing} ккал</span>
+              </div>
+            )}
+            {recipe.cookingTime && (
+              <div className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span>{recipe.cookingTime} мин</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+
   return (
     <div className="pb-4">
       {/* Header */}
@@ -385,6 +493,25 @@ export const RecipeCollectionPage = () => {
             handlePurchase()
           }}
         />
+
+        {/* Бесплатные рецепты — открыты всем прямо на продающей странице */}
+        {!collection.hasAccess && (() => {
+          const free = (collection.recipes || []).filter((r: any) => !r.locked)
+          if (free.length === 0) return null
+          const allNewYear = free.every((r: any) => r.isNewYear)
+          return (
+            <div>
+              <h2 className="text-base font-bold text-text-primary">
+                {allNewYear ? '🎄 Новогодние рецепты' : 'Попробуй рецепты из сборника'}
+              </h2>
+              <p className="text-sm text-text-secondary mt-0.5 mb-3">
+                {free.length} {pluralize(free.length, 'рецепт уже открыт', 'рецепта уже открыты', 'рецептов уже открыты')}{' '}
+                — {allNewYear ? 'готовь к празднику' : 'готовь уже сейчас'}
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">{free.map(renderCard)}</div>
+            </div>
+          )
+        })()}
 
         {/* Что входит - только если нет доступа */}
         {!collection.hasAccess && (
@@ -461,8 +588,10 @@ export const RecipeCollectionPage = () => {
               c.value !== 'all' &&
               collection.recipes?.some((r: any) => r.category === c.value),
           )
+          const hasNewYear = collection.recipes?.some((r: any) => r.isNewYear)
           const filterButtons = [
             { value: 'all', label: 'Все' },
+            ...(hasNewYear ? [{ value: 'newyear', label: '🎄 Новогодние' }] : []),
             ...presentCategories,
           ]
           return (
@@ -499,6 +628,9 @@ export const RecipeCollectionPage = () => {
             if (selectedCategory === 'favorites') {
               return recipe.isFavorite
             }
+            if (selectedCategory === 'newyear') {
+              return recipe.isNewYear
+            }
             // Фильтр по категории
             if (selectedCategory !== 'all') {
               return recipe.category === selectedCategory
@@ -528,107 +660,6 @@ export const RecipeCollectionPage = () => {
             )
           }
 
-          // Рецепт «новый» первые 7 дней после добавления
-          const isNewRecipe = (r: any) =>
-            r.createdAt &&
-            Date.now() - new Date(r.createdAt).getTime() < 7 * 24 * 3600 * 1000
-
-          const renderCard = (recipe: any) => (
-            <div
-              key={recipe.id}
-              onClick={() =>
-                !recipe.locked && navigate(`/recipes/${id}/recipe/${recipe.id}`)
-              }
-              className={clsx(
-                'bg-white rounded-2xl overflow-hidden shadow-card flex flex-col',
-                !recipe.locked && 'cursor-pointer active:scale-95 transition-transform'
-              )}
-            >
-              {/* Image */}
-              <div className="relative">
-                {recipe.coverImage ? (
-                  <img
-                    src={thumbUrl(recipe.coverImage)}
-                    onError={thumbFallback(recipe.coverImage)}
-                    loading="lazy"
-                    alt={recipe.title}
-                    className="w-full h-48 object-cover bg-gray-100"
-                    style={{ objectPosition: recipe.coverImagePosition || 'center' }}
-                  />
-                ) : (
-                  <div className="w-full h-48 bg-gray-100" />
-                )}
-                {recipe.locked && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                    <Lock className="w-8 h-8 text-white" />
-                  </div>
-                )}
-                {/* Favorite Button */}
-                {!recipe.locked && (
-                  <div className="absolute top-2 right-2">
-                    <FavoriteButton
-                      recipeId={recipe.id}
-                      isFavorite={recipe.isFavorite || false}
-                      size="sm"
-                    />
-                  </div>
-                )}
-                {/* Кнопка «в список покупок» */}
-                {shoppingEnabled && !recipe.locked && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      toggleInList(recipe)
-                    }}
-                    aria-label="В список покупок"
-                    className={clsx(
-                      'absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors',
-                      listIds.has(recipe.id)
-                        ? 'bg-primary-light text-white'
-                        : 'bg-white/95 text-primary-dark',
-                    )}
-                  >
-                    {listIds.has(recipe.id) ? (
-                      <Check className="w-4 h-4" />
-                    ) : (
-                      <ShoppingBag className="w-4 h-4" />
-                    )}
-                  </button>
-                )}
-                {/* Бейдж NEW — первые 7 дней после добавления рецепта */}
-                {isNewRecipe(recipe) && (
-                  <span className="absolute bottom-2 right-2 bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-md">
-                    New
-                  </span>
-                )}
-              </div>
-
-              {/* Content: тянется на высоту ряда, статы прижаты к низу —
-                  соседние карточки с разной длиной названия выровнены */}
-              <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
-                <h3 className="text-sm font-semibold leading-[1.3] tracking-[-0.01em] text-text-primary mb-2 line-clamp-2 min-h-[2.6em]">
-                  {recipe.title}
-                </h3>
-
-                {/* Stats */}
-                <div className="flex items-center gap-3 text-xs text-text-secondary mt-auto">
-                  {recipe.caloriesPerServing && (
-                    <div className="flex items-center gap-1">
-                      <Flame className="w-3.5 h-3.5" />
-                      <span>{recipe.caloriesPerServing} ккал</span>
-                    </div>
-                  )}
-                  {recipe.cookingTime && (
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{recipe.cookingTime} мин</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )
-
           // В режиме «Все» — группируем по категориям (завтраки → вторые →
           // салаты → ...) с неявным серым заголовком. Незнакомые — в конец.
           if (selectedCategory === 'all') {
@@ -637,11 +668,14 @@ export const RecipeCollectionPage = () => {
               .filter((c) => c.value !== 'all')
               .map((c) => ({
                 label: c.label,
-                items: filteredRecipes.filter((r: any) => r.category === c.value),
+                items: filteredRecipes.filter((r: any) => r.category === c.value && !r.isNewYear),
               }))
               .filter((g) => g.items.length > 0)
+            // Новогодние — отдельной группой в самом верху
+            const newYear = filteredRecipes.filter((r: any) => r.isNewYear)
+            if (newYear.length) groups.unshift({ label: '🎄 Новогодние', items: newYear })
 
-            const others = filteredRecipes.filter((r: any) => !known.has(r.category))
+            const others = filteredRecipes.filter((r: any) => !known.has(r.category) && !r.isNewYear)
             if (others.length) groups.push({ label: 'Другое', items: others })
 
             return (

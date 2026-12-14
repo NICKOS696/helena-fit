@@ -144,6 +144,11 @@ export const RecipeDetailPage = () => {
         <div>
           <h1 className="text-[22px] font-bold leading-tight text-text-primary">{recipe.title}</h1>
           <div className="flex flex-wrap gap-2 mt-3">
+            {recipe.isNewYear && (
+              <span className="inline-flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 text-sm text-text-primary shadow-card">
+                🎄 Новогодний
+              </span>
+            )}
             {recipe.cookingTime && (
               <span className="inline-flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 text-sm text-text-primary shadow-card">
                 <Clock className="w-4 h-4 text-primary" />
@@ -223,7 +228,7 @@ export const RecipeDetailPage = () => {
         <Card>
           <div className="flex items-center justify-between gap-3 mb-2">
             <h2 className="text-base font-semibold text-text-primary">Ингредиенты</h2>
-            {shoppingEnabled && !recipe.locked && (
+            {shoppingEnabled && !recipe.locked && !recipe.collectionLocked && (
               <button
                 onClick={toggleInList}
                 className={clsx(
@@ -287,6 +292,23 @@ export const RecipeDetailPage = () => {
             <div className="whitespace-pre-line text-[15px] text-text-primary leading-relaxed">
               {recipe.benefits}
             </div>
+          </Card>
+        )}
+
+        {/* Бесплатный рецепт у тех, кто не купил сборник — зовём в сборник */}
+        {recipe.collectionLocked && (
+          <Card>
+            <h2 className="text-base font-semibold text-text-primary">Понравился рецепт?</h2>
+            <p className="text-sm text-text-secondary mt-1 mb-3">
+              Это один из рецептов сборника. Остальные — с расчётом КБЖУ и списком покупок —
+              ждут внутри.
+            </p>
+            <button
+              onClick={() => navigate(`/recipes/${collectionId}`)}
+              className="w-full bg-primary text-white py-3 rounded-xl font-medium active:scale-[0.98] transition-transform"
+            >
+              Открыть сборник
+            </button>
           </Card>
         )}
       </div>
