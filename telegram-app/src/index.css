@@ -130,21 +130,26 @@ body {
   }
 }
 
-/* Новогодняя гирлянда: яркие лампочки, цвета переключаются по кругу */
+/* Новогодняя гирлянда: огоньки плавно переливаются цветами и мерцают */
 .garland-color {
-  fill: #ff3b30;
-  animation: garland-colors 3.6s linear infinite;
+  fill: #ff4d5e;
+  animation: garland-colors 8s ease-in-out infinite;
 }
-.garland-glow {
-  opacity: 0.45;
+.garland-twinkle {
+  animation: garland-twinkle 3.1s ease-in-out infinite;
 }
 @keyframes garland-colors {
-  0%, 20% { fill: #ff3b30; }
-  25%, 45% { fill: #ffd60a; }
-  50%, 70% { fill: #34c759; }
-  75%, 95% { fill: #0a84ff; }
-  100% { fill: #ff3b30; }
+  0%, 16% { fill: #ff4d5e; }
+  25%, 41% { fill: #ffc24a; }
+  50%, 66% { fill: #3ddc97; }
+  75%, 91% { fill: #5aa9ff; }
+  100% { fill: #ff4d5e; }
+}
+@keyframes garland-twinkle {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.55; }
+  60% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .garland-color { animation: none; }
+  .garland-color, .garland-twinkle { animation: none; }
 }
