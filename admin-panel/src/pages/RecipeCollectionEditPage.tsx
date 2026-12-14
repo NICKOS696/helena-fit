@@ -85,6 +85,8 @@ export const RecipeCollectionEditPage = () => {
     coverImageFit: 'cover',
     coverImagePosition: 'center',
     cookingTime: '',
+    isFree: false,
+    isNewYear: false,
     instructions: '',
     benefits: '',
     caloriesPer100g: '',
@@ -182,6 +184,8 @@ export const RecipeCollectionEditPage = () => {
       coverImageFit: 'cover',
       coverImagePosition: 'center',
       cookingTime: '',
+      isFree: false,
+      isNewYear: false,
       instructions: '',
       benefits: '',
       caloriesPer100g: '',
@@ -207,6 +211,8 @@ export const RecipeCollectionEditPage = () => {
         coverImageFit: recipe.coverImageFit || 'cover',
         coverImagePosition: recipe.coverImagePosition || 'center',
         cookingTime: recipe.cookingTime?.toString() || '',
+        isFree: !!recipe.isFree,
+        isNewYear: !!recipe.isNewYear,
         instructions: recipe.instructions || '',
         benefits: recipe.benefits || '',
         caloriesPer100g: recipe.caloriesPer100g?.toString() || '',
@@ -279,6 +285,8 @@ export const RecipeCollectionEditPage = () => {
       ingredients: ingredientsPayload,
       instructions: recipeForm.instructions,
       benefits: recipeForm.benefits || null,
+      isFree: recipeForm.isFree,
+      isNewYear: recipeForm.isNewYear,
       caloriesPer100g: recipeForm.caloriesPer100g ? parseFloat(recipeForm.caloriesPer100g) : null,
       proteinPer100g: recipeForm.proteinPer100g ? parseFloat(recipeForm.proteinPer100g) : null,
       fatPer100g: recipeForm.fatPer100g ? parseFloat(recipeForm.fatPer100g) : null,
@@ -400,7 +408,15 @@ export const RecipeCollectionEditPage = () => {
                     />
                   )}
                   <div className="flex-1">
-                    <h3 className="font-bold mb-1">{recipe.title}</h3>
+                    <h3 className="font-bold mb-1">
+                      {recipe.isNewYear && <span title="Новогодний">🎄 </span>}
+                      {recipe.title}
+                      {recipe.isFree && (
+                        <span className="ml-2 align-middle text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                          бесплатный
+                        </span>
+                      )}
+                    </h3>
                     <p className="text-sm text-gray-600 mb-2">{recipe.category}</p>
                     {recipe.cookingTime && (
                       <p className="text-sm text-gray-500">⏱ {recipe.cookingTime} мин</p>
@@ -508,6 +524,37 @@ export const RecipeCollectionEditPage = () => {
                   onChange={(e) => setRecipeForm({ ...recipeForm, cookingTime: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
+              </div>
+
+              <div className="rounded-lg border border-gray-200 p-3 space-y-2.5">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={recipeForm.isNewYear}
+                    onChange={(e) => setRecipeForm({ ...recipeForm, isNewYear: e.target.checked })}
+                    className="mt-0.5 w-5 h-5 accent-primary"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-800">🎄 Новогодний рецепт</span>
+                    <span className="block text-gray-500">
+                      Ёлочка на карточке и отдельная кнопка «Новогодние» в сборнике
+                    </span>
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={recipeForm.isFree}
+                    onChange={(e) => setRecipeForm({ ...recipeForm, isFree: e.target.checked })}
+                    className="mt-0.5 w-5 h-5 accent-primary"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-800">Бесплатный — открыт всем</span>
+                    <span className="block text-gray-500">
+                      Рецепт виден целиком даже тем, кто не купил сборник
+                    </span>
+                  </span>
+                </label>
               </div>
 
               <div>

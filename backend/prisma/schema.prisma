@@ -180,6 +180,10 @@ model Recipe {
   fatPerServing      Float?
   carbsPerServing    Float?
   order         Int      @default(0)
+  // Бесплатный рецепт: открыт всем, даже без покупки сборника
+  isFree        Boolean  @default(false)
+  // Новогодний рецепт: ёлочка на карточке и отдельный фильтр
+  isNewYear     Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

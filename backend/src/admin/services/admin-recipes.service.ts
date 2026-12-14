@@ -35,6 +35,8 @@ export interface CreateRecipeDto {
   fatPerServing?: number;
   carbsPerServing?: number;
   order?: number;
+  isFree?: boolean;
+  isNewYear?: boolean;
 }
 
 @Injectable()

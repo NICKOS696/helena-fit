@@ -65,7 +65,7 @@ export class FavoritesService {
 
     return favorites.map((fav) => {
       const recipe = fav.recipe;
-      const hasAccess = isPreviewer || accessIds.has(recipe.collectionId);
+      const hasAccess = isPreviewer || recipe.isFree || accessIds.has(recipe.collectionId);
 
       if (!hasAccess) {
         // Превью — без ингредиентов, инструкций и КБЖУ

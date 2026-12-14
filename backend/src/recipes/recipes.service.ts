@@ -1,9 +1,9 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable, ForbiddenException } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 // Telegram ID, которым можно открывать сборники «в разработке» для предпросмотра.
 // Остальные пользователи видят такие сборники как «Скоро будет доступно».
-const PREVIEW_TELEGRAM_IDS = ['89761488', '449178486'];
+const PREVIEW_TELEGRAM_IDS = ["89761488", "449178486"];
 
 @Injectable()
 export class RecipesService {
@@ -16,7 +16,7 @@ export class RecipesService {
   async getCollections(userId?: string, telegramId?: string) {
     const collections = await this.prisma.recipeCollection.findMany({
       where: { isActive: true },
-      orderBy: { order: 'asc' },
+      orderBy: { order: "asc" },
       select: {
         id: true,
         title: true,
@@ -40,7 +40,12 @@ export class RecipesService {
         ...c,
         recipeCount: c._count.recipes,
         hasAccess: false,
-        finalPrice: this.calculateFinalPrice(c.price, c.discount, c.discountType, c.discountEndDate),
+        finalPrice: this.calculateFinalPrice(
+          c.price,
+          c.discount,
+          c.discountType,
+          c.discountEndDate,
+        ),
       }));
     }
 
@@ -58,28 +63,38 @@ export class RecipesService {
       // Для предпросмотра скрываем статус «в разработке» и открываем сборник
       isInDevelopment: preview && c.isInDevelopment ? false : c.isInDevelopment,
       hasAccess: accessIds.has(c.id) || (preview && c.isInDevelopment),
-      finalPrice: this.calculateFinalPrice(c.price, c.discount, c.discountType, c.discountEndDate),
+      finalPrice: this.calculateFinalPrice(
+        c.price,
+        c.discount,
+        c.discountType,
+        c.discountEndDate,
+      ),
     }));
   }
 
-  async getCollection(id: string, userId?: string, category?: string, telegramId?: string) {
+  async getCollection(
+    id: string,
+    userId?: string,
+    category?: string,
+    telegramId?: string,
+  ) {
     const collection = await this.prisma.recipeCollection.findUnique({
       where: { id },
       include: {
         recipes: {
           where: category ? { category: category as any } : {},
-          orderBy: { order: 'asc' },
+          orderBy: { order: "asc" },
         },
       },
     });
 
     if (!collection) {
-      throw new ForbiddenException('Collection not found');
+      throw new ForbiddenException("Collection not found");
     }
 
     let hasAccess = false;
     let favoriteIds: Set<string> = new Set();
-    
+
     if (userId) {
       const access = await this.prisma.recipeCollectionAccess.findUnique({
         where: {
@@ -120,22 +135,34 @@ export class RecipesService {
             ...r,
             isFavorite: favoriteIds.has(r.id),
           }))
-        : collection.recipes.map((r) => ({
-            id: r.id,
-            title: r.title,
-            coverImage: r.coverImage,
-            coverImageFit: r.coverImageFit,
-            coverImagePosition: r.coverImagePosition,
-            category: r.category,
-            cookingTime: r.cookingTime,
-            createdAt: r.createdAt,
-            locked: true,
-            isFavorite: false,
-          })),
+        : collection.recipes.map((r) =>
+            // Бесплатные рецепты открыты всем — отдаём целиком
+            r.isFree
+              ? { ...r, locked: false, isFavorite: favoriteIds.has(r.id) }
+              : {
+                  id: r.id,
+                  title: r.title,
+                  coverImage: r.coverImage,
+                  coverImageFit: r.coverImageFit,
+                  coverImagePosition: r.coverImagePosition,
+                  category: r.category,
+                  cookingTime: r.cookingTime,
+                  createdAt: r.createdAt,
+                  isFree: false,
+                  isNewYear: r.isNewYear,
+                  locked: true,
+                  isFavorite: false,
+                },
+          ),
     };
   }
 
-  async getRecipe(collectionId: string, recipeId: string, userId?: string, telegramId?: string) {
+  async getRecipe(
+    collectionId: string,
+    recipeId: string,
+    userId?: string,
+    telegramId?: string,
+  ) {
     let hasAccess = false;
     let isFavorite = false;
 
@@ -172,11 +199,12 @@ export class RecipesService {
     });
 
     if (!recipe) {
-      throw new ForbiddenException('Recipe not found');
+      throw new ForbiddenException("Recipe not found");
     }
 
     // Без доступа отдаём только превью — без ингредиентов, инструкций и КБЖУ.
-    if (!hasAccess) {
+    // Бесплатные рецепты открыты всем.
+    if (!hasAccess && !recipe.isFree) {
       return {
         id: recipe.id,
         collectionId: recipe.collectionId,
@@ -187,6 +215,7 @@ export class RecipesService {
         coverImagePosition: recipe.coverImagePosition,
         category: recipe.category,
         cookingTime: recipe.cookingTime,
+        isNewYear: recipe.isNewYear,
         locked: true,
         isFavorite,
       };
@@ -195,6 +224,8 @@ export class RecipesService {
     return {
       ...recipe,
       locked: false,
+      // Сборник не куплен (рецепт открыт как бесплатный) — фронт предложит сборник
+      collectionLocked: !hasAccess,
       isFavorite,
     };
   }
@@ -202,7 +233,9 @@ export class RecipesService {
   // Словарь объединения ингредиентов для списка покупок:
   // { "сырое название из рецепта" (lowercase): "Общее название" }
   async getIngredientAliasMap() {
-    const groups = await this.prisma.ingredientGroup.findMany({ include: { aliases: true } });
+    const groups = await this.prisma.ingredientGroup.findMany({
+      include: { aliases: true },
+    });
     const map: Record<string, string> = {};
     groups.forEach((g) => g.aliases.forEach((a) => (map[a.alias] = g.name)));
     return map;
@@ -218,7 +251,7 @@ export class RecipesService {
       return price;
     }
 
-    if (discountType === 'PERCENTAGE') {
+    if (discountType === "PERCENTAGE") {
       return Math.round(price * (1 - discount / 100));
     } else {
       return Math.max(0, price - discount);
