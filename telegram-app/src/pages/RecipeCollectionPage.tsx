@@ -20,7 +20,7 @@ import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
 import { haptic } from '@/lib/telegram'
 import { ArrowLeft, Clock, Lock, Flame, Heart, Search, X, ShoppingBag, Copy, Share2, Check, ChevronDown, UtensilsCrossed } from 'lucide-react'
 import clsx from 'clsx'
-import { NewYearGarland } from '@/components/NewYearGarland'
+import { NewYearSnowflakes } from '@/components/NewYearSnowflakes'
 import { pluralize } from '@/utils/plural'
 import { thumbUrl, thumbFallback, optUrl } from '@/utils/thumb'
 
@@ -357,8 +357,8 @@ export const RecipeCollectionPage = () => {
           ) : (
             <div className="w-full h-48 bg-gray-100" />
           )}
-          {/* Новогодняя гирлянда по верхнему краю фото */}
-          {recipe.isNewYear && <NewYearGarland />}
+          {/* Новогодняя кайма из снежинок по низу фото */}
+          {recipe.isNewYear && <NewYearSnowflakes />}
           {recipe.locked && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
               <Lock className="w-8 h-8 text-white" />
@@ -366,7 +366,7 @@ export const RecipeCollectionPage = () => {
           )}
           {/* Favorite Button */}
           {!recipe.locked && (
-            <div className={clsx('absolute right-2', recipe.isNewYear ? 'top-[30px]' : 'top-2')}>
+            <div className="absolute top-2 right-2">
               <FavoriteButton
                 recipeId={recipe.id}
                 isFavorite={recipe.isFavorite || false}
@@ -383,8 +383,7 @@ export const RecipeCollectionPage = () => {
               }}
               aria-label="В список покупок"
               className={clsx(
-                'absolute left-2 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors',
-                recipe.isNewYear ? 'top-[30px]' : 'top-2',
+                'absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors',
                 listIds.has(recipe.id)
                   ? 'bg-primary-light text-white'
                   : 'bg-white/95 text-primary-dark',

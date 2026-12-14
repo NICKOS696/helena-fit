@@ -129,16 +129,3 @@ body {
     box-shadow: 0 0 24px rgba(0, 0, 0, 0.08);
   }
 }
-
-/* Новогодняя гирлянда: мягкое мерцание свечения лампочек */
-.garland-glow {
-  opacity: 0.32;
-  animation: garland-twinkle 2.1s ease-in-out infinite;
-}
-@keyframes garland-twinkle {
-  0%, 100% { opacity: 0.18; }
-  50% { opacity: 0.5; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .garland-glow { animation: none; }
-}
