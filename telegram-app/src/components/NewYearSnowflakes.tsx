@@ -1,59 +1,49 @@
-// Новогодняя кайма по низу фото рецепта: белая волна и крупные снежинки
-// вразброс — большие «лежат» на волне, поменьше кружатся над ней.
-const FLAKES: { x: number; y: number; r: number; rot: number; o?: number }[] = [
-  // крупные — на гребне волны, наполовину сливаются с ней
-  { x: 24, y: 31, r: 10.5, rot: 0 },
-  { x: 93, y: 35, r: 12, rot: 15 },
-  { x: 151, y: 32, r: 10, rot: 8 },
-  // средние — чуть выше
-  { x: 8, y: 17, r: 5.2, rot: 10, o: 0.95 },
-  { x: 57, y: 23, r: 6.4, rot: 22, o: 0.95 },
-  { x: 123, y: 19, r: 6.8, rot: 5, o: 0.95 },
-  { x: 173, y: 15, r: 4.8, rot: 18, o: 0.9 },
-  // мелкие — россыпью
-  { x: 39, y: 11, r: 3.2, rot: 0, o: 0.8 },
-  { x: 76, y: 13, r: 3.6, rot: 12, o: 0.85 },
-  { x: 106, y: 7, r: 2.8, rot: 25, o: 0.7 },
-  { x: 141, y: 9, r: 3.1, rot: 6, o: 0.75 },
+// Новогодняя кайма по низу фото рецепта: фото от карточки отделяет не линия,
+// а цепочка белых снежинок разного размера, уложенных волной.
+const FLAKES: { x: number; y: number; r: number; rot: number }[] = [
+  { x: 5, y: 34, r: 4.2, rot: 10 },
+  { x: 19, y: 29.5, r: 7.6, rot: 0 },
+  { x: 33, y: 33, r: 3.6, rot: 20 },
+  { x: 46, y: 35.5, r: 5.6, rot: 8 },
+  { x: 62, y: 38, r: 8.2, rot: 15 },
+  { x: 77, y: 36, r: 3.8, rot: 0 },
+  { x: 90, y: 35, r: 6, rot: 22 },
+  { x: 104, y: 31, r: 4, rot: 5 },
+  { x: 119, y: 30, r: 8, rot: 12 },
+  { x: 134, y: 34, r: 4.2, rot: 25 },
+  { x: 148, y: 36.5, r: 6.6, rot: 0 },
+  { x: 162, y: 37, r: 3.8, rot: 14 },
+  { x: 175, y: 34, r: 5.6, rot: 6 },
 ]
 
 // Одна снежинка: шесть лучей, на каждом две пары «веточек» и точка в центре
-const Flake = ({ x, y, r, rot, o = 1 }: { x: number; y: number; r: number; rot: number; o?: number }) => (
-  <g transform={`translate(${x} ${y}) rotate(${rot})`} opacity={o} strokeWidth={Math.max(0.7, r * 0.15)}>
+const flakePath = (r: number) =>
+  `M0 0V${-r} M0 ${-r * 0.42}l${r * 0.3} ${-r * 0.26} M0 ${-r * 0.42}l${-r * 0.3} ${-r * 0.26} M0 ${-r * 0.7}l${r * 0.2} ${-r * 0.18} M0 ${-r * 0.7}l${-r * 0.2} ${-r * 0.18}`
+
+const Flake = ({ x, y, r, rot }: { x: number; y: number; r: number; rot: number }) => (
+  <g transform={`translate(${x} ${y}) rotate(${rot})`} strokeWidth={Math.max(1.1, r * 0.2)}>
     {[0, 60, 120, 180, 240, 300].map((a) => (
-      <path
-        key={a}
-        transform={`rotate(${a})`}
-        d={`M0 0V${-r} M0 ${-r * 0.42}l${r * 0.3} ${-r * 0.26} M0 ${-r * 0.42}l${-r * 0.3} ${-r * 0.26} M0 ${-r * 0.7}l${r * 0.2} ${-r * 0.18} M0 ${-r * 0.7}l${-r * 0.2} ${-r * 0.18}`}
-      />
+      <path key={a} transform={`rotate(${a})`} d={flakePath(r)} />
     ))}
-    <circle r={r * 0.13} fill="#fff" stroke="none" />
+    <circle r={r * 0.16} fill="#fff" stroke="none" />
   </g>
 )
 
 export const NewYearSnowflakes = () => (
   <svg
-    className="pointer-events-none absolute -bottom-px left-0 w-full h-auto drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.22)]"
-    viewBox="0 0 180 44"
+    className="pointer-events-none absolute -bottom-px left-0 w-full h-auto drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.18)]"
+    viewBox="0 0 180 48"
     aria-hidden
   >
+    {/* белая волна — фото плавно переходит в карточку */}
+    <path
+      fill="#fff"
+      d="M0 48V35C15 29 30 29 45 34S75 41 90 36S120 29 135 33S165 40 180 34V48Z"
+    />
     <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
       {FLAKES.map((f, i) => (
         <Flake key={i} {...f} />
       ))}
     </g>
-    {/* белая волна — фото плавно переходит в карточку */}
-    <path
-      fill="#fff"
-      d="M0 44V35C15 29 30 29 45 34S75 41 90 36S120 29 135 33S165 40 180 34V44Z"
-    />
-    {/* золотая линия по гребню волны — в тон рамке карточки */}
-    <path
-      fill="none"
-      stroke="#C9A96A"
-      strokeWidth="1"
-      strokeLinecap="round"
-      d="M0 35C15 29 30 29 45 34S75 41 90 36S120 29 135 33S165 40 180 34"
-    />
   </svg>
 )
