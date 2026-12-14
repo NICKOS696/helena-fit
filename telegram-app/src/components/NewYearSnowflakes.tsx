@@ -1,29 +1,27 @@
-// Новогодняя кайма по низу фото рецепта: снежинки разного размера,
-// выложенные волной — как сугробы, только из снежинок.
-const FLAKES: { x: number; y: number; r: number; o: number }[] = [
-  { x: 7, y: 17, r: 4.2, o: 0.95 },
-  { x: 21, y: 12, r: 5.6, o: 1 },
-  { x: 36, y: 16.5, r: 3.6, o: 0.9 },
-  { x: 50, y: 19, r: 4.6, o: 0.95 },
-  { x: 65, y: 13.5, r: 5.8, o: 1 },
-  { x: 80, y: 11, r: 3.8, o: 0.9 },
-  { x: 94, y: 16, r: 5, o: 1 },
-  { x: 109, y: 19, r: 3.6, o: 0.9 },
-  { x: 123, y: 14, r: 5.6, o: 1 },
-  { x: 138, y: 11.5, r: 4, o: 0.92 },
-  { x: 152, y: 16.5, r: 5.2, o: 1 },
-  { x: 166, y: 13, r: 3.8, o: 0.9 },
-  { x: 176, y: 18, r: 3.2, o: 0.85 },
+// Новогодняя кайма по низу фото рецепта: край фото «вырезан» силуэтами
+// белых снежинок — они наполовину выступают из белой части карточки.
+const FLAKES: { x: number; r: number }[] = [
+  { x: 2, r: 7 },
+  { x: 20, r: 10 },
+  { x: 40, r: 7.5 },
+  { x: 60, r: 10.5 },
+  { x: 80, r: 7.5 },
+  { x: 100, r: 10.5 },
+  { x: 120, r: 7.5 },
+  { x: 140, r: 10 },
+  { x: 160, r: 7.5 },
+  { x: 178, r: 7 },
 ]
+const BASE = 15 // линия, где фото переходит в белую часть карточки
 
-// Одна снежинка: шесть лучей с «веточками»
-const Flake = ({ x, y, r, o }: { x: number; y: number; r: number; o: number }) => (
-  <g transform={`translate(${x} ${y})`} opacity={o}>
-    {[0, 60, 120].map((a) => (
+// Одна снежинка: шесть лучей с «веточками», один луч смотрит вверх
+const Flake = ({ x, r }: { x: number; r: number }) => (
+  <g transform={`translate(${x} ${BASE})`}>
+    {[30, 90, 150].map((a) => (
       <g key={a} transform={`rotate(${a})`}>
         <line x1={-r} y1="0" x2={r} y2="0" />
         <path
-          d={`M${r * 0.55} 0 l${r * 0.28} ${-r * 0.28} M${r * 0.55} 0 l${r * 0.28} ${r * 0.28} M${-r * 0.55} 0 l${-r * 0.28} ${-r * 0.28} M${-r * 0.55} 0 l${-r * 0.28} ${r * 0.28}`}
+          d={`M${r * 0.5} 0 l${r * 0.3} ${-r * 0.3} M${r * 0.5} 0 l${r * 0.3} ${r * 0.3} M${-r * 0.5} 0 l${-r * 0.3} ${-r * 0.3} M${-r * 0.5} 0 l${-r * 0.3} ${r * 0.3}`}
         />
       </g>
     ))}
@@ -31,21 +29,17 @@ const Flake = ({ x, y, r, o }: { x: number; y: number; r: number; o: number }) =
 )
 
 export const NewYearSnowflakes = () => (
-  <>
-    {/* мягкое затемнение снизу — чтобы снежинки читались на светлых фото */}
-    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/25 to-transparent" />
-    <svg
-      className="pointer-events-none absolute bottom-0 left-0 w-full h-auto"
-      viewBox="0 0 180 26"
-      fill="none"
-      stroke="#fff"
-      strokeWidth="0.9"
-      strokeLinecap="round"
-      aria-hidden
-    >
+  <svg
+    className="pointer-events-none absolute -bottom-px left-0 w-full h-auto"
+    viewBox={`0 0 180 ${BASE}`}
+    aria-hidden
+  >
+    <g fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
       {FLAKES.map((f, i) => (
         <Flake key={i} {...f} />
       ))}
-    </svg>
-  </>
+    </g>
+    {/* тонкая белая полоска у самой кромки — снежинки сливаются с карточкой */}
+    <rect x="0" y={BASE - 1.6} width="180" height="1.6" fill="#fff" />
+  </svg>
 )
