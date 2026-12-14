@@ -20,7 +20,7 @@ import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
 import { haptic } from '@/lib/telegram'
 import { ArrowLeft, Clock, Lock, Flame, Heart, Search, X, ShoppingBag, Copy, Share2, Check, ChevronDown, UtensilsCrossed } from 'lucide-react'
 import clsx from 'clsx'
-import { NewYearSnowflakes } from '@/components/NewYearSnowflakes'
+import { NewYearGarland } from '@/components/NewYearGarland'
 import { pluralize } from '@/utils/plural'
 import { thumbUrl, thumbFallback, optUrl } from '@/utils/thumb'
 
@@ -357,8 +357,8 @@ export const RecipeCollectionPage = () => {
           ) : (
             <div className="w-full h-48 bg-gray-100" />
           )}
-          {/* Новогодняя кайма из снежинок по низу фото */}
-          {recipe.isNewYear && <NewYearSnowflakes />}
+          {/* Новогодняя гирлянда по верхнему краю фото (кнопки — поверх неё) */}
+          {recipe.isNewYear && <NewYearGarland />}
           {recipe.locked && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
               <Lock className="w-8 h-8 text-white" />

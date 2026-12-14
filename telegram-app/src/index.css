@@ -129,3 +129,22 @@ body {
     box-shadow: 0 0 24px rgba(0, 0, 0, 0.08);
   }
 }
+
+/* Новогодняя гирлянда: яркие лампочки, цвета переключаются по кругу */
+.garland-color {
+  fill: #ff3b30;
+  animation: garland-colors 3.6s linear infinite;
+}
+.garland-glow {
+  opacity: 0.45;
+}
+@keyframes garland-colors {
+  0%, 20% { fill: #ff3b30; }
+  25%, 45% { fill: #ffd60a; }
+  50%, 70% { fill: #34c759; }
+  75%, 95% { fill: #0a84ff; }
+  100% { fill: #ff3b30; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garland-color { animation: none; }
+}
