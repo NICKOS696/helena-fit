@@ -93,6 +93,7 @@ const M_FIELDS: { key: string; label: string; hint?: string; unit: string }[] = 
   { key: "hips", label: "Бёдра", hint: "по самой выпуклой части", unit: "см" },
   { key: "thigh", label: "Нога", hint: "под ягодицами", unit: "см" },
 ];
+const M_REQUIRED = ["w", "waist", "hips"];
 const M_ANGLES = ["Спереди", "Сбоку слева", "Сбоку справа", "Сзади"];
 type Store = {
   joined: boolean;
@@ -376,7 +377,7 @@ export const CourseDetailPage = () => {
     setMForm(saved || {});
     setShowMeasure((v) => !v);
   };
-  const mValid = M_FIELDS.every((f) => num(mForm[f.key] || "") > 0);
+  const mValid = M_REQUIRED.every((k) => num(mForm[k] || "") > 0);
   const saveMeasure = () => {
     haptic.notify("success");
     setStore((s) => ({
@@ -694,6 +695,12 @@ export const CourseDetailPage = () => {
                               <label key={f.key} className="block">
                                 <span className="text-xs text-text-primary">
                                   {f.label}, {f.unit}
+                                  {!M_REQUIRED.includes(f.key) && (
+                                    <span className="text-text-secondary">
+                                      {" "}
+                                      · по желанию
+                                    </span>
+                                  )}
                                 </span>
                                 <input
                                   id={`course-m-${f.key}`}
@@ -716,6 +723,10 @@ export const CourseDetailPage = () => {
                           </div>
                           <p className="text-xs text-text-primary mt-2">
                             Фото в полный рост
+                            <span className="text-text-secondary">
+                              {" "}
+                              · по желанию
+                            </span>
                           </p>
                           <div className="grid grid-cols-4 gap-2 mt-1.5">
                             {M_ANGLES.map((l) => (
