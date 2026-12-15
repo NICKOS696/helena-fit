@@ -217,20 +217,23 @@ export const CourseDetailPage = () => {
             </p>
           </div>
           <Card>
-            <h3 className="text-base font-bold text-text-primary mb-1">Что внутри</h3>
-            <div className="divide-y divide-gray-100">
+            <h3 className="text-base font-bold text-text-primary mb-3">Что внутри</h3>
+            <div className="grid grid-cols-2 gap-2.5">
               {[
-                { i: <Dumbbell className="w-[18px] h-[18px] text-primary" />, t: '9 тренировок и растяжки', s: '15–25 минут, дома' },
-                { i: <UtensilsCrossed className="w-[18px] h-[18px] text-primary" />, t: 'Меню на каждый день', s: 'со списком покупок' },
-                { i: <Ruler className="w-[18px] h-[18px] text-primary" />, t: 'Замеры и фото', s: 'в первый и последний день' },
-                { i: <MessageCircle className="w-[18px] h-[18px] text-primary" />, t: 'Общий чат с Еленой', s: 'до 50 участниц' },
-              ].map((x) => (
-                <div key={x.t} className="flex items-center gap-3 py-2.5">
-                  <IconDot>{x.i}</IconDot>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-text-primary">{x.t}</p>
-                    <p className="text-xs text-text-secondary">{x.s}</p>
+                { i: Dumbbell, n: '9', t: 'тренировок и растяжки', s: '15–25 минут, дома' },
+                { i: UtensilsCrossed, n: '21', t: 'день готового меню', s: 'со списком покупок' },
+                { i: Ruler, n: '2', t: 'замера и фото', s: 'в первый и последний день' },
+                { i: MessageCircle, n: '50', t: 'участниц в чате', s: 'общий чат с Еленой' },
+              ].map(({ i: Icon, n, t, s }) => (
+                <div key={t} className="rounded-2xl bg-background p-3.5 flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[28px] font-bold leading-none text-primary-dark">{n}</span>
+                    <span className="w-9 h-9 rounded-full bg-primary flex items-center justify-center shrink-0">
+                      <Icon className="w-[18px] h-[18px] text-white" strokeWidth={1.8} />
+                    </span>
                   </div>
+                  <p className="text-sm font-semibold text-text-primary leading-snug mt-2.5">{t}</p>
+                  <p className="text-xs text-text-secondary leading-snug mt-0.5">{s}</p>
                 </div>
               ))}
             </div>
