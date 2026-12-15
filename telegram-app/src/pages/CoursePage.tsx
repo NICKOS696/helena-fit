@@ -15,6 +15,8 @@ import {
   MessageCircle,
   ShoppingBag,
   FlaskConical,
+  Maximize2,
+  X,
   Camera,
   Sparkles,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import { haptic } from "@/lib/telegram";
 import { isPreviewUser } from "@/lib/preview";
 import { useTelegramBackButton } from "@/hooks/useTelegramBackButton";
 import { Card } from "@/components/Card";
+import { ZoomPane } from "@/components/ZoomPane";
 import { HeaderBack } from "@/components/HeaderBack";
 import { thumbUrl, thumbFallback } from "@/utils/thumb";
 import { getShoppingList, toggleShoppingList } from "@/lib/shoppingList";
@@ -43,11 +46,25 @@ const RESULT_TINT = [
   { bg: "#F6E6DC", fg: "#A8623C" },
 ];
 const KIND_COLOR: Record<Kind, string> = {
-  workout: "#5E6A48",
-  stretch: "#A9781A",
-  walk: "#3F7A70",
-  rest: "#8A7FA8",
+  workout: "#8A9474",
+  stretch: "#BDA575",
+  walk: "#86A8A1",
+  rest: "#A9A3B8",
 };
+// Заглушка вместо фото участницы: нейтральный фон и силуэт
+const PhotoStub = () => (
+  <div
+    className="w-full h-full flex items-end justify-center"
+    style={{ background: "linear-gradient(180deg, #E9E6DE 0%, #D8D3C7 100%)" }}
+  >
+    <svg viewBox="0 0 60 100" className="h-[88%]" aria-hidden="true">
+      <g fill="#B9B3A4">
+        <circle cx="30" cy="12" r="8" />
+        <path d="M20 24h20c4 0 6 3 6 7l-2 24c0 2-3 2-3 0l-1-17h-1l1 24-2 36c0 3-6 3-6 0l-2-30-2 30c0 3-6 3-6 0l-2-36 1-24h-1l-1 17c0 2-3 2-3 0l-2-24c0-4 2-7 6-7z" />
+      </g>
+    </svg>
+  </div>
+);
 const HERO_BG =
   "linear-gradient(135deg, #5E6A48 0%, #7F8B66 55%, #A3AD8A 100%)";
 
@@ -143,6 +160,8 @@ export const CourseDetailPage = () => {
   const [showWorkout, setShowWorkout] = useState(false);
   const [note, setNote] = useState("");
   const [showMeasure, setShowMeasure] = useState(false);
+  const [angle, setAngle] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [mForm, setMForm] = useState<Measure>({});
   const [showTest, setShowTest] = useState(false);
   const flash = (text: string) => {
@@ -458,6 +477,22 @@ export const CourseDetailPage = () => {
     const d = Math.round((num(a) - num(b)) * 10) / 10;
     return (d > 0 ? "+" : d < 0 ? "−" : "") + String(Math.abs(d)).replace(".", ",");
   };
+  const EXAMPLE: { before: Measure; after: Measure } = {
+    before: { w: "64,8", chest: "92", waist: "74", belly: "84", hips: "99", thigh: "58" },
+    after: { w: "62,4", chest: "90,5", waist: "70", belly: "80", hips: "96", thigh: "56" },
+  };
+  const cmpA = mb && ma ? mb : EXAMPLE.before;
+  const cmpB = mb && ma ? ma : EXAMPLE.after;
+  const compareRows = M_FIELDS.filter(
+    (f) => num(cmpA[f.key] || "") > 0 && num(cmpB[f.key] || "") > 0,
+  ).map((f) => ({
+    key: f.key,
+    label: f.label,
+    unit: f.unit,
+    a: cmpA[f.key],
+    b: cmpB[f.key],
+    d: diff(cmpB[f.key], cmpA[f.key]) || "0",
+  }));
   const resultTiles =
     mb && ma
       ? [
@@ -692,9 +727,9 @@ export const CourseDetailPage = () => {
                       {key === "measure" && showMeasure && (
                         <div className="pb-3">
                           <p className="text-xs text-text-secondary leading-relaxed">
-                            Замеры нужны два раза: в первый день и в последний.
-                            Измеряй утром натощак сантиметровой лентой. Цифры и
-                            фото видишь только ты и Елена.
+                            Замеры нужны дважды: в первый и в последний день курса.
+                            Измеряй утром, натощак, сантиметровой лентой. Твои
+                            цифры и фото не увидит никто, кроме тебя и Елены.
                           </p>
                           <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 mt-3">
                             {M_FIELDS.map((f) => (
@@ -1114,37 +1149,108 @@ export const CourseDetailPage = () => {
                 {resultTiles.map((r, i) => (
                   <div
                     key={r.l}
-                    className="rounded-2xl px-3 py-3"
+                    className="rounded-xl px-3 py-2.5"
                     style={{ background: RESULT_TINT[i].bg }}
                   >
                     <p
-                      className="text-[22px] font-bold leading-none"
+                      className="text-lg font-bold leading-none"
                       style={{ color: RESULT_TINT[i].fg }}
                     >
                       {r.v}
                     </p>
-                    <p className="text-xs text-text-secondary mt-1.5">{r.l}</p>
+                    <p className="text-[11px] text-text-secondary mt-1">{r.l}</p>
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-2 mt-3">
+
+              {/* Таблица «было — стало» по всем замерам */}
+              <div className="mt-3">
+                <div className="grid grid-cols-[1fr_52px_52px_56px] gap-1 text-[11px] text-text-secondary pb-1.5 border-b border-gray-100">
+                  <span>Замер</span>
+                  <span className="text-right">День 1</span>
+                  <span className="text-right">День 21</span>
+                  <span className="text-right">Разница</span>
+                </div>
+                {compareRows.map((r) => (
+                  <div
+                    key={r.key}
+                    className="grid grid-cols-[1fr_52px_52px_56px] gap-1 items-baseline py-2 border-b border-gray-100 last:border-0 text-sm"
+                  >
+                    <span className="text-text-primary">
+                      {r.label}
+                      <span className="text-text-secondary text-xs">
+                        , {r.unit}
+                      </span>
+                    </span>
+                    <span className="text-right text-text-secondary">
+                      {r.a}
+                    </span>
+                    <span className="text-right text-text-primary font-medium">
+                      {r.b}
+                    </span>
+                    <span
+                      className="text-right font-semibold"
+                      style={{ color: r.d.startsWith("+") ? "#A8623C" : "#5E6A48" }}
+                    >
+                      {r.d}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-text-secondary mt-2 leading-relaxed">
+                {hasResult
+                  ? "Посчитано по твоим замерам в день 1 и день 21."
+                  : "Цифры — пример. Внеси замеры в день 1 и день 21, и здесь появится твоя разница."}
+              </p>
+            </Card>
+
+            <Card>
+              <div className="flex items-baseline justify-between gap-3 mb-3">
+                <h3 className="text-base font-bold text-text-primary">
+                  Фото до и после
+                </h3>
+                <span className="text-xs text-text-secondary">
+                  нажми, чтобы увеличить
+                </span>
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 mb-3">
+                {M_ANGLES.map((l, i) => (
+                  <button
+                    key={l}
+                    onClick={() => setAngle(i)}
+                    className={clsx(
+                      "shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors",
+                      angle === i
+                        ? "bg-primary text-white font-medium"
+                        : "bg-background text-text-secondary",
+                    )}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => setZoomOpen(true)}
+                className="relative w-full grid grid-cols-2 gap-2 active:scale-[0.99] transition-transform"
+              >
                 {["День 1", "День 21"].map((l) => (
                   <div
                     key={l}
-                    className="relative aspect-[3/4] rounded-2xl bg-gray-100 flex flex-col items-center justify-center text-text-secondary"
+                    className="relative aspect-[3/4] rounded-2xl overflow-hidden"
                   >
-                    <Camera className="w-6 h-6" strokeWidth={1.5} />
-                    <span className="text-[11px] mt-1">фото участницы</span>
+                    <PhotoStub />
                     <span className="absolute left-2 top-2 bg-white text-primary-dark rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-card">
                       {l}
                     </span>
                   </div>
                 ))}
-              </div>
-              <p className="text-xs text-text-secondary mt-3 leading-relaxed">
-                {hasResult
-                  ? "Посчитано по твоим замерам в день 1 и день 21. Фото — пример."
-                  : "Цифры и фото — пример. Внеси замеры в день 1 и день 21, и здесь появится твоя разница."}
+                <span className="absolute right-2 bottom-2 w-8 h-8 rounded-full bg-black/45 text-white flex items-center justify-center">
+                  <Maximize2 className="w-4 h-4" />
+                </span>
+              </button>
+              <p className="text-xs text-text-secondary mt-2 leading-relaxed">
+                Силуэты — заглушка. В настоящем курсе здесь будут фото участницы
+                из первого и последнего дня.
               </p>
             </Card>
 
@@ -1298,6 +1404,59 @@ export const CourseDetailPage = () => {
           )}
         </div>
       </div>
+
+      {/* Полноэкранное сравнение фото: щипок — зум, как в «Моём прогрессе» */}
+      {zoomOpen && (
+        <div className="fixed inset-0 z-[80] bg-black flex flex-col">
+          <div
+            className="flex items-center justify-between px-4 pb-2"
+            style={{ paddingTop: "calc(0.75rem + var(--app-safe-top, 0px))" }}
+          >
+            <div>
+              <span className="text-white text-sm font-medium">
+                До и после · {M_ANGLES[angle].toLowerCase()}
+              </span>
+              <p className="text-white/50 text-[11px]">
+                щипок — приблизить · двойной тап — увеличить
+              </p>
+            </div>
+            <button
+              onClick={() => setZoomOpen(false)}
+              aria-label="Закрыть"
+              className="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-4 pb-2">
+            {M_ANGLES.map((l, i) => (
+              <button
+                key={l}
+                onClick={() => setAngle(i)}
+                className={clsx(
+                  "shrink-0 rounded-full px-3 py-1.5 text-xs",
+                  angle === i
+                    ? "bg-white text-black font-medium"
+                    : "bg-white/15 text-white",
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <div
+            className="flex-1 min-h-0 grid grid-cols-2 gap-1 p-1"
+            style={{ paddingBottom: "calc(0.5rem + var(--app-safe-bottom, 0px))" }}
+          >
+            <ZoomPane key={`a${angle}`} caption="День 1">
+              <PhotoStub />
+            </ZoomPane>
+            <ZoomPane key={`b${angle}`} caption="День 21">
+              <PhotoStub />
+            </ZoomPane>
+          </div>
+        </div>
+      )}
 
       {/* Всплывающая подсказка */}
       {note && (
