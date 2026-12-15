@@ -1132,18 +1132,21 @@ export const CourseDetailPage = () => {
                 Результат за 21 день
               </h3>
               {/* Три главные цифры одним блоком: разница и «было → стало» */}
-              <div className="grid grid-cols-3 rounded-2xl bg-background divide-x divide-gray-200/70">
+              <div className="grid grid-cols-3 gap-2">
                 {mainRows.map((r) => (
-                  <div key={r.key} className="px-2 py-3 text-center">
-                    <p className="text-[11px] text-text-secondary">{r.label}</p>
-                    <p className="text-[22px] font-bold leading-none text-primary-dark mt-1.5">
+                  <div
+                    key={r.key}
+                    className="rounded-2xl bg-background px-3 pt-3 pb-3.5"
+                  >
+                    <p className="text-xs text-text-secondary">{r.label}</p>
+                    <p className="text-2xl font-bold leading-none text-primary-dark mt-3 whitespace-nowrap">
                       {r.d}
                       <span className="text-xs font-medium text-text-secondary">
                         {" "}
                         {r.unit}
                       </span>
                     </p>
-                    <p className="text-[11px] text-text-secondary mt-1.5">
+                    <p className="text-[11px] text-text-secondary mt-3 pt-2 border-t border-gray-200/80 whitespace-nowrap">
                       {r.a} → {r.b}
                     </p>
                   </div>
@@ -1153,7 +1156,7 @@ export const CourseDetailPage = () => {
               {/* Таблица по всем замерам — свёрнута, раскрывается по нажатию */}
               <button
                 onClick={() => setShowTable((v) => !v)}
-                className="w-full flex items-center justify-between gap-3 mt-3 py-1 text-sm text-primary-dark font-medium"
+                className="w-full flex items-center justify-center gap-1.5 mt-4 py-2.5 rounded-xl bg-primary/10 text-sm text-primary-dark font-medium"
               >
                 {showTable ? "Свернуть замеры" : "Все замеры"}
                 <ChevronDown
@@ -1164,7 +1167,7 @@ export const CourseDetailPage = () => {
                 />
               </button>
               {showTable && (
-                <div className="mt-1.5">
+                <div className="mt-3">
                   <div className="grid grid-cols-[1fr_52px_52px_56px] gap-1 text-[11px] text-text-secondary pb-1.5 border-b border-gray-100">
                     <span>Замер</span>
                     <span className="text-right">День 1</span>
@@ -1200,7 +1203,7 @@ export const CourseDetailPage = () => {
                   ))}
                 </div>
               )}
-              <p className="text-xs text-text-secondary mt-2 leading-relaxed">
+              <p className="text-xs text-text-secondary mt-4 leading-relaxed">
                 {hasResult
                   ? "Посчитано по твоим замерам в день 1 и день 21."
                   : "Цифры — пример. Внеси замеры в день 1 и день 21, и здесь появится твоя разница."}
