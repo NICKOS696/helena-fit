@@ -45,7 +45,7 @@ export const BottomNav = () => {
                           : "text-text-secondary",
                       )}
                     >
-                      Курс
+                      Мой план
                     </span>
                   </>
                 )}
