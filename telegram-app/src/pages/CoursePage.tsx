@@ -36,6 +36,7 @@ import { getShoppingList, toggleShoppingList } from '@/lib/shoppingList'
 const TOTAL_DAYS = 21
 const STORE_KEY = 'course_preview_v1'
 const PRICE = '390 000 сум'
+const HERO_BG = 'linear-gradient(135deg, #5E6A48 0%, #7F8B66 55%, #A3AD8A 100%)'
 
 type Kind = 'workout' | 'stretch' | 'walk' | 'rest'
 const WEEK: { kind: Kind; title: string; sub: string }[] = [
@@ -66,31 +67,9 @@ const loadStore = (): Store => {
   }
 }
 
-const KindIcon = ({ kind }: { kind: Kind }) =>
-  kind === 'workout' ? (
-    <Dumbbell className="w-[18px] h-[18px] text-primary" />
-  ) : kind === 'walk' ? (
-    <Footprints className="w-[18px] h-[18px] text-primary" />
-  ) : kind === 'rest' ? (
-    <Moon className="w-[18px] h-[18px] text-primary" />
-  ) : (
-    <Sparkles className="w-[18px] h-[18px] text-primary" />
-  )
-
 const IconDot = ({ children }: { children: React.ReactNode }) => (
   <span className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
     {children}
-  </span>
-)
-
-const CheckDot = ({ on }: { on: boolean }) => (
-  <span
-    className={clsx(
-      'w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-colors',
-      on ? 'bg-primary border-primary text-white' : 'border-gray-300 text-transparent',
-    )}
-  >
-    <Check className="w-4 h-4" />
   </span>
 )
 
@@ -276,6 +255,51 @@ export const CourseDetailPage = () => {
   }
 
   // ---------- Кабинет ----------
+  const KIND_ICON = { workout: Dumbbell, stretch: Sparkles, walk: Footprints, rest: Moon }
+  const tasks = [
+    {
+      key: 'act',
+      Icon: KIND_ICON[plan.kind],
+      title: plan.title,
+      sub: plan.kind === 'workout' ? `Тренировка · ${plan.sub.split(' · ')[0]}` : plan.sub.split(' · ')[0],
+      bg: '#EDF0E4',
+      fg: '#5E6A48',
+      open: plan.kind === 'workout' || plan.kind === 'stretch',
+    },
+    {
+      key: 'menu',
+      Icon: UtensilsCrossed,
+      title: 'Меню дня',
+      sub: menu.length ? `${menu.length} рецепта${kcal ? ` · ${kcal} ккал` : ''}` : 'рецепты загружаются',
+      bg: '#FBF0D9',
+      fg: '#A9781A',
+      open: false,
+    },
+    {
+      key: 'habits',
+      Icon: Droplet,
+      title: 'Вода, шаги, сон',
+      sub: '2 л · 8000 шагов · 8 часов',
+      bg: '#E4EEEC',
+      fg: '#3F7A70',
+      open: false,
+    },
+    ...(needsMeasure
+      ? [
+          {
+            key: 'measure',
+            Icon: Ruler,
+            title: day === 1 ? 'Замеры и фото «до»' : 'Замеры и фото «после»',
+            sub: day === 1 ? 'можно сдать в первые три дня' : 'чтобы увидеть результат',
+            bg: '#F6E6DC',
+            fg: '#A8623C',
+            open: false,
+          },
+        ]
+      : []),
+  ]
+  const doneToday = tasks.filter((t) => isDone(day, t.key)).length
+
   const tabs: { v: typeof tab; label: string }[] = [
     { v: 'day', label: openDay && openDay !== store.day ? `День ${openDay}` : 'Сегодня' },
     { v: 'path', label: 'Мой путь' },
@@ -308,155 +332,186 @@ export const CourseDetailPage = () => {
 
         {tab === 'day' && (
           <>
-            <div className="rounded-card bg-primary text-white px-5 py-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[11px] uppercase tracking-wider opacity-80">
-                  День {day} из {TOTAL_DAYS} · неделя {weekNo}: {WEEK_THEME[weekNo - 1]}
-                </p>
-                {openDay && openDay !== store.day && (
-                  <button
-                    onClick={() => setOpenDay(null)}
-                    className="text-[11px] bg-white/20 rounded-full px-2 py-0.5 shrink-0"
-                  >
-                    к сегодня
-                  </button>
-                )}
+            {/* Шапка дня: номер дня и кольцо «сделано сегодня» */}
+            <div
+              className="relative rounded-card text-white p-5 overflow-hidden"
+              style={{ background: HERO_BG }}
+            >
+              <span className="absolute -right-2 -bottom-12 text-[150px] font-bold leading-none text-white/15 select-none">
+                {day}
+              </span>
+              <span className="absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/10" />
+              <div className="relative flex items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 bg-white/95 text-primary-dark rounded-full px-3 py-1 text-xs font-semibold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                      Неделя {weekNo} · {WEEK_THEME[weekNo - 1]}
+                    </span>
+                    {openDay && openDay !== store.day && (
+                      <button
+                        onClick={() => setOpenDay(null)}
+                        className="text-xs bg-white/20 rounded-full px-2.5 py-1"
+                      >
+                        к сегодня
+                      </button>
+                    )}
+                  </div>
+                  <h2 className="text-[26px] font-bold leading-none mt-3">
+                    День {day}
+                    <span className="text-base font-medium opacity-80"> из {TOTAL_DAYS}</span>
+                  </h2>
+                  <p className="text-sm opacity-95 mt-1.5">
+                    {dayClosed(day) ? 'День закрыт — отлично' : plan.title}
+                  </p>
+                </div>
+                <div className="relative w-[68px] h-[68px] shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                    <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="3" />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeDasharray={`${(doneToday / tasks.length) * 97.4} 97.4`}
+                      className="transition-all duration-300"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                    <span className="text-lg font-bold">
+                      {doneToday}/{tasks.length}
+                    </span>
+                    <span className="text-[9px] opacity-85 mt-0.5">сегодня</span>
+                  </div>
+                </div>
               </div>
-              <h2 className="text-lg font-bold leading-tight mt-1">
-                {dayClosed(day) ? 'День закрыт — отлично' : `Сегодня: ${plan.title.toLowerCase()}`}
-              </h2>
-              <div className="h-1.5 bg-white/30 rounded-full mt-3 overflow-hidden">
+              <div className="relative h-1.5 bg-white/30 rounded-full mt-4 overflow-hidden">
                 <div
                   className="h-full bg-white rounded-full transition-all"
                   style={{ width: `${Math.round((closedCount / TOTAL_DAYS) * 100)}%` }}
                 />
               </div>
-              <p className="text-[11px] opacity-80 mt-1.5">
+              <p className="relative text-[11px] opacity-85 mt-1.5">
                 Закрыто дней: {closedCount} из {TOTAL_DAYS}
               </p>
             </div>
 
             <Card>
-              <h3 className="text-base font-bold text-text-primary mb-1">План на сегодня</h3>
-              <div className="divide-y divide-gray-100">
-                <div className="flex items-center gap-3 py-2.5">
-                  <IconDot>
-                    <KindIcon kind={plan.kind} />
-                  </IconDot>
-                  <button
-                    className="flex-1 min-w-0 text-left"
-                    onClick={() => plan.kind !== 'walk' && plan.kind !== 'rest' && setShowWorkout((v) => !v)}
-                  >
-                    <p className="text-sm text-text-primary">
-                      {plan.kind === 'workout' ? `Тренировка: ${plan.title.toLowerCase()}` : plan.title}
-                    </p>
-                    <p className="text-xs text-text-secondary">
-                      {plan.sub}
-                      {(plan.kind === 'workout' || plan.kind === 'stretch') && ' · открыть'}
-                    </p>
-                  </button>
-                  <button onClick={() => toggle('act')} aria-label="Отметить">
-                    <CheckDot on={isDone(day, 'act')} />
-                  </button>
-                </div>
-                {showWorkout && (plan.kind === 'workout' || plan.kind === 'stretch') && (
-                  <div className="py-3">
-                    <div className="aspect-video rounded-xl bg-gray-100 flex flex-col items-center justify-center text-text-secondary">
-                      <Play className="w-8 h-8 mb-1" />
-                      <p className="text-xs">Видео появится после съёмки</p>
+              <h3 className="text-base font-bold text-text-primary mb-3">План на сегодня</h3>
+              <div className="space-y-2">
+                {tasks.map(({ key, Icon, title, sub, bg, fg, open }) => {
+                  const on = isDone(day, key)
+                  return (
+                    <div key={key} className="rounded-2xl overflow-hidden" style={{ background: bg }}>
+                      <div className="flex items-center gap-3 p-3">
+                        <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5" strokeWidth={1.8} style={{ color: fg }} />
+                        </span>
+                        <button
+                          className="flex-1 min-w-0 text-left"
+                          onClick={() => (open ? setShowWorkout((v) => !v) : toggle(key))}
+                        >
+                          <p
+                            className={clsx(
+                              'text-[15px] font-semibold leading-snug',
+                              on ? 'text-text-secondary line-through' : 'text-text-primary',
+                            )}
+                          >
+                            {title}
+                          </p>
+                          <p className="text-xs text-text-secondary mt-0.5">{sub}</p>
+                        </button>
+                        {open && (
+                          <button
+                            onClick={() => setShowWorkout((v) => !v)}
+                            className="inline-flex items-center gap-1 bg-white rounded-full pl-2.5 pr-3 py-1.5 text-xs font-semibold shrink-0"
+                            style={{ color: fg }}
+                          >
+                            <Play className="w-3.5 h-3.5" fill="currentColor" />
+                            {showWorkout ? 'Свернуть' : 'Смотреть'}
+                          </button>
+                        )}
+                        <button onClick={() => toggle(key)} aria-label="Отметить" className="shrink-0">
+                          <span
+                            className="w-7 h-7 rounded-full border-2 flex items-center justify-center transition-colors"
+                            style={
+                              on
+                                ? { background: fg, borderColor: fg, color: '#fff' }
+                                : { background: '#fff', borderColor: 'rgba(0,0,0,0.12)', color: 'transparent' }
+                            }
+                          >
+                            <Check className="w-4 h-4" strokeWidth={3} />
+                          </span>
+                        </button>
+                      </div>
+                      {open && showWorkout && (
+                        <div className="px-3 pb-3">
+                          <div className="aspect-video rounded-xl bg-white/70 flex flex-col items-center justify-center text-text-secondary">
+                            <Play className="w-8 h-8 mb-1" />
+                            <p className="text-xs">Видео появится после съёмки</p>
+                          </div>
+                          <ul className="mt-3 space-y-1.5">
+                            {(EXERCISES[plan.title] || []).map((e) => (
+                              <li key={e} className="text-sm text-text-primary flex gap-2">
+                                <span style={{ color: fg }}>•</span>
+                                {e}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-xs text-text-secondary mt-2">
+                            Упражнения — пример, не программа
+                          </p>
+                        </div>
+                      )}
                     </div>
-                    <ul className="mt-3 space-y-1.5">
-                      {(EXERCISES[plan.title] || []).map((e) => (
-                        <li key={e} className="text-sm text-text-primary flex gap-2">
-                          <span className="text-primary">•</span>
-                          {e}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-xs text-text-secondary mt-2">Упражнения — пример, не программа</p>
-                  </div>
-                )}
-                <div className="flex items-center gap-3 py-2.5">
-                  <IconDot>
-                    <UtensilsCrossed className="w-[18px] h-[18px] text-primary" />
-                  </IconDot>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-text-primary">Меню дня</p>
-                    <p className="text-xs text-text-secondary">
-                      {menu.length ? `${menu.length} рецепта${kcal ? ` · ${kcal} ккал` : ''}` : 'рецепты загружаются'}
-                    </p>
-                  </div>
-                  <button onClick={() => toggle('menu')} aria-label="Отметить">
-                    <CheckDot on={isDone(day, 'menu')} />
-                  </button>
-                </div>
-                <div className="flex items-center gap-3 py-2.5">
-                  <IconDot>
-                    <Droplet className="w-[18px] h-[18px] text-primary" />
-                  </IconDot>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-text-primary">Вода, шаги, сон</p>
-                    <p className="text-xs text-text-secondary">2 л · 8000 шагов · 8 часов</p>
-                  </div>
-                  <button onClick={() => toggle('habits')} aria-label="Отметить">
-                    <CheckDot on={isDone(day, 'habits')} />
-                  </button>
-                </div>
-                {needsMeasure && (
-                  <div className="flex items-center gap-3 py-2.5">
-                    <IconDot>
-                      <Ruler className="w-[18px] h-[18px] text-primary" />
-                    </IconDot>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-text-primary">
-                        {day === 1 ? 'Замеры и фото «до»' : 'Замеры и фото «после»'}
-                      </p>
-                      <p className="text-xs text-text-secondary">
-                        {day === 1 ? 'можно сдать в первые три дня' : 'чтобы увидеть результат'}
-                      </p>
-                    </div>
-                    <button onClick={() => toggle('measure')} aria-label="Отметить">
-                      <CheckDot on={isDone(day, 'measure')} />
-                    </button>
-                  </div>
-                )}
+                  )
+                })}
               </div>
             </Card>
 
             {menu.length > 0 && (
               <Card>
-                <h3 className="text-base font-bold text-text-primary mb-1">Меню дня</h3>
-                <div className="divide-y divide-gray-100">
+                <div className="flex items-baseline justify-between gap-3 mb-3">
+                  <h3 className="text-base font-bold text-text-primary">Меню дня</h3>
+                  {kcal > 0 && <span className="text-xs text-text-secondary">{kcal} ккал за день</span>}
+                </div>
+                <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 snap-x">
                   {menu.map(({ meal, r }) => (
                     <button
                       key={meal}
                       onClick={() => navigate(`/recipes/${r.collectionId}/recipe/${r.id}`)}
-                      className="w-full flex items-center gap-3 py-2.5 text-left"
+                      className="w-[150px] shrink-0 snap-start text-left rounded-2xl bg-background overflow-hidden active:scale-[0.98] transition-transform"
                     >
-                      {r.coverImage ? (
-                        <img
-                          src={thumbUrl(r.coverImage)}
-                          onError={thumbFallback(r.coverImage)}
-                          alt=""
-                          className="w-12 h-12 rounded-xl object-cover bg-gray-100 shrink-0"
-                        />
-                      ) : (
-                        <span className="w-12 h-12 rounded-xl bg-gray-100 shrink-0" />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-text-primary line-clamp-2">{r.title}</p>
-                        <p className="text-xs text-text-secondary">
+                      <div className="relative h-[104px] bg-gray-100">
+                        {r.coverImage && (
+                          <img
+                            src={thumbUrl(r.coverImage)}
+                            onError={thumbFallback(r.coverImage)}
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                        <span className="absolute left-2 top-2 bg-white/95 text-primary-dark rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
                           {meal}
-                          {r.caloriesPerServing ? ` · ${r.caloriesPerServing} ккал` : ''}
-                        </p>
+                        </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                      <div className="p-2.5">
+                        <p className="text-[13px] font-semibold text-text-primary leading-snug line-clamp-2 min-h-[2.2rem]">
+                          {r.title}
+                        </p>
+                        {!!r.caloriesPerServing && (
+                          <p className="text-xs text-text-secondary mt-1">{r.caloriesPerServing} ккал</p>
+                        )}
+                      </div>
                     </button>
                   ))}
                 </div>
                 <button
                   onClick={addMenuToList}
-                  className="w-full mt-2 bg-primary/10 text-primary-dark py-2.5 rounded-xl text-sm font-medium flex items-center justify-center gap-2"
+                  className="w-full mt-3 bg-primary text-white py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   Список покупок на день
@@ -464,18 +519,20 @@ export const CourseDetailPage = () => {
               </Card>
             )}
 
-            <Card onClick={() => flash('Тест: здесь откроется общий чат курса')}>
-              <div className="flex items-center gap-3">
-                <IconDot>
-                  <MessageCircle className="w-[18px] h-[18px] text-primary" />
-                </IconDot>
-                <div className="flex-1">
-                  <p className="text-sm text-text-primary">Чат курса</p>
-                  <p className="text-xs text-text-secondary">вопросы Елене и поддержка группы</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-gray-300" />
+            <button
+              onClick={() => flash('Тест: здесь откроется общий чат курса')}
+              className="w-full text-left rounded-card p-4 flex items-center gap-3 shadow-card active:scale-[0.98] transition-transform"
+              style={{ background: '#E4EEEC' }}
+            >
+              <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0">
+                <MessageCircle className="w-5 h-5" strokeWidth={1.8} style={{ color: '#3F7A70' }} />
+              </span>
+              <div className="flex-1">
+                <p className="text-[15px] font-semibold text-text-primary">Чат курса</p>
+                <p className="text-xs text-text-secondary">вопросы Елене и поддержка группы</p>
               </div>
-            </Card>
+              <ChevronRight className="w-4 h-4 text-text-secondary" />
+            </button>
           </>
         )}
 
