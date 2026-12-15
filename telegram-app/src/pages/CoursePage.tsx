@@ -1209,28 +1209,13 @@ export const CourseDetailPage = () => {
                 <h3 className="text-base font-bold text-text-primary">
                   Фото до и после
                 </h3>
-                <span className="text-xs text-text-secondary">
-                  нажми, чтобы увеличить
-                </span>
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 mb-3">
-                {M_ANGLES.map((l, i) => (
-                  <button
-                    key={l}
-                    onClick={() => setAngle(i)}
-                    className={clsx(
-                      "shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors",
-                      angle === i
-                        ? "bg-primary text-white font-medium"
-                        : "bg-background text-text-secondary",
-                    )}
-                  >
-                    {l}
-                  </button>
-                ))}
+                <span className="text-xs text-text-secondary">вид спереди</span>
               </div>
               <button
-                onClick={() => setZoomOpen(true)}
+                onClick={() => {
+                  setAngle(0);
+                  setZoomOpen(true);
+                }}
                 className="relative w-full grid grid-cols-2 gap-2 active:scale-[0.99] transition-transform"
               >
                 {["День 1", "День 21"].map((l) => (
@@ -1249,8 +1234,8 @@ export const CourseDetailPage = () => {
                 </span>
               </button>
               <p className="text-xs text-text-secondary mt-2 leading-relaxed">
-                Силуэты — заглушка. В настоящем курсе здесь будут фото участницы
-                из первого и последнего дня.
+                Нажми на фото, чтобы увеличить и посмотреть другие ракурсы.
+                Силуэты — заглушка вместо фото участницы.
               </p>
             </Card>
 
@@ -1428,13 +1413,13 @@ export const CourseDetailPage = () => {
               <X className="w-5 h-5" />
             </button>
           </div>
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-4 pb-2">
-            {M_ANGLES.map((l, i) => (
+          <div className="grid grid-cols-4 gap-1.5 px-4 pb-2">
+            {["Спереди", "Слева", "Справа", "Сзади"].map((l, i) => (
               <button
                 key={l}
                 onClick={() => setAngle(i)}
                 className={clsx(
-                  "shrink-0 rounded-full px-3 py-1.5 text-xs",
+                  "rounded-full py-1.5 text-xs",
                   angle === i
                     ? "bg-white text-black font-medium"
                     : "bg-white/15 text-white",
