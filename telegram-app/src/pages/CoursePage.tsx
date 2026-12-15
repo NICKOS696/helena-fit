@@ -9,6 +9,7 @@ import {
   Ruler,
   Check,
   ChevronRight,
+  ChevronDown,
   Footprints,
   Moon,
   Play,
@@ -40,11 +41,6 @@ import { getShoppingList, toggleShoppingList } from "@/lib/shoppingList";
 const TOTAL_DAYS = 21;
 const STORE_KEY = "course_preview_v1";
 const PRICE = "390 000 сум";
-const RESULT_TINT = [
-  { bg: "#EDF0E4", fg: "#5E6A48" },
-  { bg: "#FBF0D9", fg: "#A9781A" },
-  { bg: "#F6E6DC", fg: "#A8623C" },
-];
 const KIND_COLOR: Record<Kind, string> = {
   workout: "#8A9474",
   stretch: "#BDA575",
@@ -162,6 +158,7 @@ export const CourseDetailPage = () => {
   const [showMeasure, setShowMeasure] = useState(false);
   const [angle, setAngle] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [showTable, setShowTable] = useState(false);
   const [mForm, setMForm] = useState<Measure>({});
   const [showTest, setShowTest] = useState(false);
   const flash = (text: string) => {
@@ -493,18 +490,7 @@ export const CourseDetailPage = () => {
     b: cmpB[f.key],
     d: diff(cmpB[f.key], cmpA[f.key]) || "0",
   }));
-  const resultTiles =
-    mb && ma
-      ? [
-          { v: diff(ma.w, mb.w), l: "кг" },
-          { v: diff(ma.waist, mb.waist), l: "см талия" },
-          { v: diff(ma.hips, mb.hips), l: "см бёдра" },
-        ]
-      : [
-          { v: "−2,4", l: "кг" },
-          { v: "−4", l: "см талия" },
-          { v: "−3", l: "см бёдра" },
-        ];
+  const mainRows = compareRows.filter((r) => M_REQUIRED.includes(r.key));
   const allDays = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
   const missedCount = allDays.filter(
     (d) => d < store.day && !dayClosed(d),
@@ -1145,58 +1131,75 @@ export const CourseDetailPage = () => {
               <h3 className="text-base font-bold text-text-primary mb-3">
                 Результат за 21 день
               </h3>
-              <div className="grid grid-cols-3 gap-2">
-                {resultTiles.map((r, i) => (
-                  <div
-                    key={r.l}
-                    className="rounded-xl px-3 py-2.5"
-                    style={{ background: RESULT_TINT[i].bg }}
-                  >
-                    <p
-                      className="text-lg font-bold leading-none"
-                      style={{ color: RESULT_TINT[i].fg }}
-                    >
-                      {r.v}
+              {/* Три главные цифры одним блоком: разница и «было → стало» */}
+              <div className="grid grid-cols-3 rounded-2xl bg-background divide-x divide-gray-200/70">
+                {mainRows.map((r) => (
+                  <div key={r.key} className="px-2 py-3 text-center">
+                    <p className="text-[11px] text-text-secondary">{r.label}</p>
+                    <p className="text-[22px] font-bold leading-none text-primary-dark mt-1.5">
+                      {r.d}
+                      <span className="text-xs font-medium text-text-secondary">
+                        {" "}
+                        {r.unit}
+                      </span>
                     </p>
-                    <p className="text-[11px] text-text-secondary mt-1">{r.l}</p>
+                    <p className="text-[11px] text-text-secondary mt-1.5">
+                      {r.a} → {r.b}
+                    </p>
                   </div>
                 ))}
               </div>
 
-              {/* Таблица «было — стало» по всем замерам */}
-              <div className="mt-3">
-                <div className="grid grid-cols-[1fr_52px_52px_56px] gap-1 text-[11px] text-text-secondary pb-1.5 border-b border-gray-100">
-                  <span>Замер</span>
-                  <span className="text-right">День 1</span>
-                  <span className="text-right">День 21</span>
-                  <span className="text-right">Разница</span>
-                </div>
-                {compareRows.map((r) => (
-                  <div
-                    key={r.key}
-                    className="grid grid-cols-[1fr_52px_52px_56px] gap-1 items-baseline py-2 border-b border-gray-100 last:border-0 text-sm"
-                  >
-                    <span className="text-text-primary">
-                      {r.label}
-                      <span className="text-text-secondary text-xs">
-                        , {r.unit}
-                      </span>
-                    </span>
-                    <span className="text-right text-text-secondary">
-                      {r.a}
-                    </span>
-                    <span className="text-right text-text-primary font-medium">
-                      {r.b}
-                    </span>
-                    <span
-                      className="text-right font-semibold"
-                      style={{ color: r.d.startsWith("+") ? "#A8623C" : "#5E6A48" }}
-                    >
-                      {r.d}
-                    </span>
+              {/* Таблица по всем замерам — свёрнута, раскрывается по нажатию */}
+              <button
+                onClick={() => setShowTable((v) => !v)}
+                className="w-full flex items-center justify-between gap-3 mt-3 py-1 text-sm text-primary-dark font-medium"
+              >
+                {showTable ? "Свернуть замеры" : "Все замеры"}
+                <ChevronDown
+                  className={clsx(
+                    "w-4 h-4 transition-transform",
+                    showTable && "rotate-180",
+                  )}
+                />
+              </button>
+              {showTable && (
+                <div className="mt-1.5">
+                  <div className="grid grid-cols-[1fr_52px_52px_56px] gap-1 text-[11px] text-text-secondary pb-1.5 border-b border-gray-100">
+                    <span>Замер</span>
+                    <span className="text-right">День 1</span>
+                    <span className="text-right">День 21</span>
+                    <span className="text-right">Разница</span>
                   </div>
-                ))}
-              </div>
+                  {compareRows.map((r) => (
+                    <div
+                      key={r.key}
+                      className="grid grid-cols-[1fr_52px_52px_56px] gap-1 items-baseline py-2 border-b border-gray-100 last:border-0 text-sm"
+                    >
+                      <span className="text-text-primary">
+                        {r.label}
+                        <span className="text-text-secondary text-xs">
+                          , {r.unit}
+                        </span>
+                      </span>
+                      <span className="text-right text-text-secondary">
+                        {r.a}
+                      </span>
+                      <span className="text-right text-text-primary font-medium">
+                        {r.b}
+                      </span>
+                      <span
+                        className="text-right font-semibold"
+                        style={{
+                          color: r.d.startsWith("+") ? "#A8623C" : "#5E6A48",
+                        }}
+                      >
+                        {r.d}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <p className="text-xs text-text-secondary mt-2 leading-relaxed">
                 {hasResult
                   ? "Посчитано по твоим замерам в день 1 и день 21."
