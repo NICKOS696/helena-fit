@@ -121,7 +121,9 @@ export const RecipeCollectionPage = () => {
   const shoppingEnabled = true // список покупок включён во всех сборниках
   const [listRecipes, setListRecipes] = useState<ShoppingRecipe[]>(() => getShoppingList())
   const listIds = useMemo(() => new Set(listRecipes.map((r) => r.id)), [listRecipes])
-  const [showList, setShowList] = useState(false)
+  // ?list=1 — список открыт сразу (так в него приводит кнопка из курса)
+  const openedByLink = searchParams.get('list') === '1'
+  const [showList, setShowList] = useState(openedByLink)
   const [showListRecipes, setShowListRecipes] = useState(false)
   const [copied, setCopied] = useState(false)
   const [checkedLines, setCheckedLines] = useState<Set<string>>(new Set())
@@ -750,7 +752,7 @@ export const RecipeCollectionPage = () => {
               style={{ paddingTop: 'var(--app-safe-top)' }}
             >
               <div className="flex items-center gap-3 px-4 py-3">
-                <button onClick={() => setShowList(false)}>
+                <button onClick={() => (openedByLink ? navigate(-1) : setShowList(false))}>
                   <ArrowLeft className="w-6 h-6" />
                 </button>
                 <h1 className="text-lg font-bold text-text-primary flex-1 whitespace-nowrap">Список покупок</h1>

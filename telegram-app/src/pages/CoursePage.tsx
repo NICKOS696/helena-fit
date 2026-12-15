@@ -15,6 +15,7 @@ import {
   MessageCircle,
   ShoppingBag,
   FlaskConical,
+  Camera,
   Sparkles,
 } from "lucide-react";
 import { recipesApi } from "@/lib/api";
@@ -36,6 +37,11 @@ import { getShoppingList, toggleShoppingList } from "@/lib/shoppingList";
 const TOTAL_DAYS = 21;
 const STORE_KEY = "course_preview_v1";
 const PRICE = "390 000 сум";
+const RESULT_TINT = [
+  { bg: "#EDF0E4", fg: "#5E6A48" },
+  { bg: "#FBF0D9", fg: "#A9781A" },
+  { bg: "#F6E6DC", fg: "#A8623C" },
+];
 const HERO_BG =
   "linear-gradient(135deg, #5E6A48 0%, #7F8B66 55%, #A3AD8A 100%)";
 
@@ -77,8 +83,15 @@ const EXERCISES: Record<string, string[]> = {
   ],
 };
 
-type Store = { joined: boolean; day: number; done: Record<string, boolean> };
-const emptyStore: Store = { joined: false, day: 1, done: {} };
+type Measure = { w: string; waist: string; hips: string };
+type Store = {
+  joined: boolean;
+  day: number;
+  done: Record<string, boolean>;
+  measures: Record<string, Measure>;
+};
+const emptyStore: Store = { joined: false, day: 1, done: {}, measures: {} };
+const num = (v: string) => parseFloat(v.replace(",", "."));
 const loadStore = (): Store => {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -112,6 +125,8 @@ export const CourseDetailPage = () => {
   const [openDay, setOpenDay] = useState<number | null>(null);
   const [showWorkout, setShowWorkout] = useState(false);
   const [note, setNote] = useState("");
+  const [showMeasure, setShowMeasure] = useState(false);
+  const [mForm, setMForm] = useState<Measure>({ w: "", waist: "", hips: "" });
   const [showTest, setShowTest] = useState(false);
   const flash = (text: string) => {
     setNote(text);
@@ -205,7 +220,8 @@ export const CourseDetailPage = () => {
           ingredients: r.ingredients,
         });
     });
-    flash("Продукты на день добавлены в список покупок");
+    // сразу открываем сам список — он живёт на странице сборника
+    navigate(`/recipes/${menu[0].r.collectionId}?list=1`);
   };
 
   const header = (
@@ -344,6 +360,23 @@ export const CourseDetailPage = () => {
   }
 
   // ---------- Кабинет ----------
+  const mKey = day === 1 ? "before" : "after";
+  const saved = store.measures?.[mKey];
+  const openMeasure = () => {
+    setMForm(saved || { w: "", waist: "", hips: "" });
+    setShowMeasure((v) => !v);
+  };
+  const mValid = [mForm.w, mForm.waist, mForm.hips].every((v) => num(v) > 0);
+  const saveMeasure = () => {
+    haptic.notify("success");
+    setStore((s) => ({
+      ...s,
+      measures: { ...(s.measures || {}), [mKey]: mForm },
+      done: { ...s.done, [`${day}-measure`]: true },
+    }));
+    setShowMeasure(false);
+    flash("Замеры сохранены");
+  };
   const KIND_ICON = {
     workout: Dumbbell,
     stretch: Sparkles,
@@ -389,10 +422,11 @@ export const CourseDetailPage = () => {
             key: "measure",
             Icon: Ruler,
             title: day === 1 ? "Замеры и фото «до»" : "Замеры и фото «после»",
-            sub:
-              day === 1
-                ? "можно сдать в первые три дня"
-                : "чтобы увидеть результат",
+            sub: saved
+              ? `вес ${saved.w} кг · талия ${saved.waist} · бёдра ${saved.hips}`
+              : day === 1
+                ? "только сегодня и в последний день"
+                : "сравним с первым днём",
             bg: "#F6E6DC",
             fg: "#A8623C",
             open: false,
@@ -400,6 +434,25 @@ export const CourseDetailPage = () => {
         ]
       : []),
   ];
+  const mb = store.measures?.before;
+  const ma = store.measures?.after;
+  const hasResult = !!mb && !!ma;
+  const diff = (a: string, b: string) => {
+    const d = Math.round((num(a) - num(b)) * 10) / 10;
+    return (d > 0 ? "+" : d < 0 ? "−" : "") + String(Math.abs(d)).replace(".", ",");
+  };
+  const resultTiles =
+    mb && ma
+      ? [
+          { v: diff(ma.w, mb.w), l: "кг" },
+          { v: diff(ma.waist, mb.waist), l: "см талия" },
+          { v: diff(ma.hips, mb.hips), l: "см бёдра" },
+        ]
+      : [
+          { v: "−2,4", l: "кг" },
+          { v: "−4", l: "см талия" },
+          { v: "−3", l: "см бёдра" },
+        ];
   const doneToday = tasks.filter((t) => isDone(day, t.key)).length;
 
   const tabs: { v: typeof tab; label: string }[] = [
@@ -541,7 +594,11 @@ export const CourseDetailPage = () => {
                         <button
                           className="flex-1 min-w-0 text-left"
                           onClick={() =>
-                            open ? setShowWorkout((v) => !v) : toggle(key)
+                            key === "measure"
+                              ? openMeasure()
+                              : open
+                                ? setShowWorkout((v) => !v)
+                                : toggle(key)
                           }
                         >
                           <p
@@ -568,8 +625,23 @@ export const CourseDetailPage = () => {
                             {showWorkout ? "Свернуть" : "Смотреть"}
                           </button>
                         )}
+                        {key === "measure" && (
+                          <button
+                            onClick={openMeasure}
+                            className="rounded-full px-2.5 py-1 text-xs font-medium shrink-0"
+                            style={{ color: fg, background: bg }}
+                          >
+                            {showMeasure
+                              ? "Свернуть"
+                              : saved
+                                ? "Изменить"
+                                : "Внести"}
+                          </button>
+                        )}
                         <button
-                          onClick={() => toggle(key)}
+                          onClick={() =>
+                            key === "measure" ? openMeasure() : toggle(key)
+                          }
                           aria-label="Отметить"
                           className="shrink-0"
                         >
@@ -593,6 +665,64 @@ export const CourseDetailPage = () => {
                           </span>
                         </button>
                       </div>
+                      {key === "measure" && showMeasure && (
+                        <div className="pb-3">
+                          <p className="text-xs text-text-secondary leading-relaxed">
+                            Замеры нужны два раза: в первый день и в последний.
+                            Измеряй утром натощак сантиметровой лентой. Цифры и
+                            фото видишь только ты и Елена.
+                          </p>
+                          <div className="grid grid-cols-3 gap-2 mt-3">
+                            {(
+                              [
+                                ["w", "Вес, кг"],
+                                ["waist", "Талия, см"],
+                                ["hips", "Бёдра, см"],
+                              ] as const
+                            ).map(([f, label]) => (
+                              <label key={f} className="block">
+                                <span className="text-[11px] text-text-secondary">
+                                  {label}
+                                </span>
+                                <input
+                                  id={`course-m-${f}`}
+                                  inputMode="decimal"
+                                  value={mForm[f]}
+                                  onChange={(e) =>
+                                    setMForm((m) => ({
+                                      ...m,
+                                      [f]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="0"
+                                  className="w-full mt-1 rounded-xl bg-background px-3 py-2.5 text-[15px] font-semibold text-text-primary outline-none focus:ring-2 focus:ring-primary/40"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 mt-2">
+                            {["Спереди", "Сбоку", "Сзади"].map((l) => (
+                              <button
+                                key={l}
+                                onClick={() =>
+                                  flash("Тест: здесь откроется камера")
+                                }
+                                className="aspect-[3/4] rounded-xl border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1 text-text-secondary"
+                              >
+                                <Camera className="w-5 h-5" strokeWidth={1.6} />
+                                <span className="text-[11px]">{l}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            onClick={saveMeasure}
+                            disabled={!mValid}
+                            className="w-full mt-3 bg-primary text-white py-2.5 rounded-xl text-sm font-medium disabled:opacity-40"
+                          >
+                            Сохранить замеры
+                          </button>
+                        </div>
+                      )}
                       {open && showWorkout && (
                         <div className="pb-3">
                           <div className="aspect-video rounded-xl bg-gray-100 flex flex-col items-center justify-center text-text-secondary">
@@ -675,8 +805,13 @@ export const CourseDetailPage = () => {
                   className="w-full mt-3 bg-primary/10 text-primary-dark py-2.5 rounded-xl text-sm font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
                 >
                   <ShoppingBag className="w-4 h-4" />
-                  Список покупок на день
+                  Открыть список покупок на день
                 </button>
+                <p className="text-xs text-text-secondary mt-2 leading-relaxed">
+                  Продукты из этих {menu.length} рецептов сложатся в один
+                  список. В нём можно отмечать купленное, скопировать его или
+                  отправить себе в чат.
+                </p>
               </Card>
             )}
 
@@ -795,30 +930,76 @@ export const CourseDetailPage = () => {
 
         {tab === "final" && (
           <>
-            <div className="rounded-card bg-primary text-white px-5 py-4">
-              <p className="text-[11px] uppercase tracking-wider opacity-80">
-                Так будет на 21-й день
-              </p>
-              <h2 className="text-xl font-bold leading-tight mt-1">
-                Ты это сделала 🌿
-              </h2>
-              <p className="text-sm opacity-90 mt-1">
-                Закрыто дней: {closedCount} из {TOTAL_DAYS}
-              </p>
+            <div
+              className="relative rounded-card text-white p-5 overflow-hidden"
+              style={{ background: HERO_BG }}
+            >
+              <span className="absolute -right-2 -bottom-12 text-[150px] font-bold leading-none text-white/15 select-none">
+                21
+              </span>
+              <span className="absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/10" />
+              <div className="relative flex items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 bg-white/95 text-primary-dark rounded-full px-3 py-1 text-xs font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    Так будет на 21-й день
+                  </span>
+                  <h2 className="text-[24px] font-bold leading-tight mt-3">
+                    Ты это сделала
+                  </h2>
+                  <p className="text-sm opacity-95 mt-1">
+                    21 день позади — посмотри, что изменилось
+                  </p>
+                </div>
+                <div className="relative w-[68px] h-[68px] shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.28)"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeDasharray={`${(closedCount / TOTAL_DAYS) * 97.4} 97.4`}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                    <span className="text-lg font-bold">{closedCount}</span>
+                    <span className="text-[9px] opacity-85 mt-0.5">
+                      из {TOTAL_DAYS} дней
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
+
             <Card>
               <h3 className="text-base font-bold text-text-primary mb-3">
                 Результат за 21 день
               </h3>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                {[
-                  { v: "−2,4", l: "кг" },
-                  { v: "−4", l: "см талия" },
-                  { v: "−3", l: "см бёдра" },
-                ].map((s) => (
-                  <div key={s.l} className="bg-background rounded-xl py-3">
-                    <p className="text-lg font-bold text-text-primary">{s.v}</p>
-                    <p className="text-xs text-text-secondary">{s.l}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {resultTiles.map((r, i) => (
+                  <div
+                    key={r.l}
+                    className="rounded-2xl px-3 py-3"
+                    style={{ background: RESULT_TINT[i].bg }}
+                  >
+                    <p
+                      className="text-[22px] font-bold leading-none"
+                      style={{ color: RESULT_TINT[i].fg }}
+                    >
+                      {r.v}
+                    </p>
+                    <p className="text-xs text-text-secondary mt-1.5">{r.l}</p>
                   </div>
                 ))}
               </div>
@@ -826,46 +1007,83 @@ export const CourseDetailPage = () => {
                 {["День 1", "День 21"].map((l) => (
                   <div
                     key={l}
-                    className="aspect-[3/4] rounded-xl bg-gradient-to-br from-gray-200 to-gray-300 flex items-end p-2 text-xs text-white"
+                    className="relative aspect-[3/4] rounded-2xl bg-gray-100 flex flex-col items-center justify-center text-text-secondary"
                   >
-                    {l}
+                    <Camera className="w-6 h-6" strokeWidth={1.5} />
+                    <span className="text-[11px] mt-1">фото участницы</span>
+                    <span className="absolute left-2 top-2 bg-white text-primary-dark rounded-full px-2.5 py-0.5 text-[11px] font-medium shadow-card">
+                      {l}
+                    </span>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-text-secondary mt-2">
-                Цифры и фото — пример. В настоящем курсе здесь будут замеры и
-                фото участницы.
+              <p className="text-xs text-text-secondary mt-3 leading-relaxed">
+                {hasResult
+                  ? "Посчитано по твоим замерам в день 1 и день 21. Фото — пример."
+                  : "Цифры и фото — пример. Внеси замеры в день 1 и день 21, и здесь появится твоя разница."}
               </p>
             </Card>
+
             <Card>
-              <h3 className="text-base font-bold text-text-primary">
-                Остаться с нами
+              <h3 className="text-base font-bold text-text-primary mb-1">
+                Что дальше
               </h3>
-              <p className="text-sm text-text-secondary mt-1 mb-3">
-                План на каждый день, чат и замеры раз в месяц — дальше по
-                подписке.
-              </p>
-              <button
-                onClick={() => flash("Тест: здесь будет оплата подписки")}
-                className="w-full bg-primary text-white py-3 rounded-xl font-medium"
-              >
-                Продолжить · 99 000 сум в месяц
-              </button>
-            </Card>
-            <Card>
-              <h3 className="text-base font-bold text-text-primary">
-                Оставить рецепты себе
-              </h3>
-              <p className="text-sm text-text-secondary mt-1 mb-3">
-                Доступ к сборникам закончится через 3 дня. Участницам — скидка
-                30%.
-              </p>
-              <button
-                onClick={() => navigate("/recipes")}
-                className="w-full bg-primary/10 text-primary-dark py-3 rounded-xl font-medium"
-              >
-                Оставить навсегда
-              </button>
+              <div className="divide-y divide-gray-100">
+                <div className="py-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                      style={{ background: "#EDF0E4" }}
+                    >
+                      <Sparkles
+                        className="w-[18px] h-[18px]"
+                        strokeWidth={1.8}
+                        style={{ color: "#5E6A48" }}
+                      />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-text-primary">Остаться с нами</p>
+                      <p className="text-xs text-text-secondary mt-0.5">
+                        план на каждый день, чат и замеры раз в месяц
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => flash("Тест: здесь будет оплата подписки")}
+                    className="w-full mt-3 bg-primary text-white py-2.5 rounded-xl text-sm font-medium active:scale-[0.98] transition-transform"
+                  >
+                    Продолжить · 99 000 сум в месяц
+                  </button>
+                </div>
+                <div className="py-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                      style={{ background: "#FBF0D9" }}
+                    >
+                      <UtensilsCrossed
+                        className="w-[18px] h-[18px]"
+                        strokeWidth={1.8}
+                        style={{ color: "#A9781A" }}
+                      />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-text-primary">
+                        Оставить рецепты себе
+                      </p>
+                      <p className="text-xs text-text-secondary mt-0.5">
+                        доступ закончится через 3 дня · участницам скидка 30%
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate("/recipes")}
+                    className="w-full mt-3 bg-primary/10 text-primary-dark py-2.5 rounded-xl text-sm font-medium active:scale-[0.98] transition-transform"
+                  >
+                    Оставить навсегда
+                  </button>
+                </div>
+              </div>
             </Card>
           </>
         )}
@@ -936,7 +1154,7 @@ export const CourseDetailPage = () => {
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={() => setStore((s) => ({ ...s, done: {}, day: 1 }))}
+                  onClick={() => setStore((s) => ({ ...s, done: {}, measures: {}, day: 1 }))}
                   className="flex-1 bg-white rounded-lg py-2 text-sm text-text-primary shadow-card"
                 >
                   Сбросить отметки
