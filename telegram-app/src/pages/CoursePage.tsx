@@ -94,7 +94,7 @@ const CheckDot = ({ on }: { on: boolean }) => (
   </span>
 )
 
-export const CoursePage = () => {
+export const CourseDetailPage = () => {
   const navigate = useNavigate()
   useTelegramBackButton()
   const allowed = isPreviewUser() || import.meta.env.DEV
@@ -673,6 +673,103 @@ export const CoursePage = () => {
           {note}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Список курсов — первый экран раздела. Курсов со временем будет несколько
+ * (январь, весна, лето), поэтому сначала выбор, потом сам курс.
+ */
+export const CoursesPage = () => {
+  const navigate = useNavigate()
+  const allowed = isPreviewUser() || import.meta.env.DEV
+  if (!allowed) return <Navigate to="/" replace />
+
+  const store = loadStore()
+  const closed = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1).filter((d) =>
+    ['act', 'menu', 'habits', ...(d === 1 || d === TOTAL_DAYS ? ['measure'] : [])].every(
+      (t) => store.done[`${d}-${t}`],
+    ),
+  ).length
+
+  const soon = [
+    { title: 'К весне', sub: 'старт в марте · 21 день' },
+    { title: 'К лету', sub: 'старт в мае · 28 дней' },
+  ]
+
+  return (
+    <div className="pb-4">
+      <div className="sticky top-[var(--app-safe-top)] bg-white border-b border-gray-100 px-4 py-2.5 flex items-center gap-3 z-10">
+        <h1 className="text-[17px] font-semibold leading-tight text-text-primary py-1 flex-1">
+          Курсы
+        </h1>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 rounded-full px-2 py-1">
+          тест
+        </span>
+      </div>
+      <div className="px-3 py-4 space-y-3">
+        <button
+          onClick={() => {
+            haptic.selection()
+            navigate('/course/january')
+          }}
+          className="w-full text-left rounded-card bg-primary text-white p-5 shadow-card active:scale-[0.98] transition-transform"
+        >
+          <p className="text-[11px] uppercase tracking-wider opacity-80">
+            {store.joined ? 'Ты участвуешь' : 'Набор открыт · старт 15 января'}
+          </p>
+          <h2 className="text-xl font-bold leading-tight mt-1">21 день после праздников</h2>
+          {store.joined ? (
+            <>
+              <div className="h-1.5 bg-white/30 rounded-full mt-3 overflow-hidden">
+                <div
+                  className="h-full bg-white rounded-full"
+                  style={{ width: `${Math.round((closed / TOTAL_DAYS) * 100)}%` }}
+                />
+              </div>
+              <p className="text-[11px] opacity-80 mt-1.5">
+                День {store.day} из {TOTAL_DAYS} · закрыто {closed}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm opacity-90 mt-2 leading-relaxed">
+              Тренировка, меню и чек-лист на каждый день. Дома, 15–25 минут.
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3 mt-4">
+            <span className="text-sm font-semibold">{store.joined ? '' : PRICE}</span>
+            <span className="inline-flex items-center gap-1 bg-white text-primary-dark rounded-full pl-4 pr-3 py-2 text-sm font-medium">
+              {store.joined ? 'Продолжить' : 'Подробнее'}
+              <ChevronRight className="w-4 h-4" />
+            </span>
+          </div>
+        </button>
+
+        <div className="flex items-center gap-2 pt-2 px-1">
+          <div className="w-1 h-5 bg-primary rounded-full" />
+          <h2 className="text-lg font-bold text-text-primary">Скоро</h2>
+        </div>
+        {soon.map((c) => (
+          <Card key={c.title}>
+            <div className="flex items-center gap-3">
+              <IconDot>
+                <Sparkles className="w-[18px] h-[18px] text-primary" />
+              </IconDot>
+              <div className="flex-1 min-w-0">
+                <p className="text-base font-semibold text-text-primary">{c.title}</p>
+                <p className="text-xs text-text-secondary">{c.sub}</p>
+              </div>
+              <span className="text-[11px] text-text-secondary bg-gray-100 rounded-full px-2.5 py-1">
+                скоро
+              </span>
+            </div>
+          </Card>
+        ))}
+        <p className="text-xs text-text-secondary px-1">
+          «К весне» и «К лету» — примеры, чтобы показать, как будет выглядеть список.
+        </p>
+      </div>
     </div>
   )
 }
