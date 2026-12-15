@@ -4,6 +4,7 @@ import { newsApi } from '@/lib/api'
 import { Card } from '@/components/Card'
 import { Sparkles, ChevronRight } from 'lucide-react'
 import { optUrl, thumbFallback } from '@/utils/thumb'
+import { isPreviewUser } from '@/lib/preview'
 
 // Куда ведёт новость: связанный сборник, иначе — страница новости (если есть текст)
 const newsTarget = (item: any): string | null => {
@@ -48,6 +49,18 @@ export const HomePage = () => {
       </div>
 
       <div className="px-4 space-y-4">
+        {/* Тестовый кабинет курса — виден только владельцу */}
+        {isPreviewUser() && (
+          <button
+            onClick={() => navigate('/course')}
+            className="w-full text-left rounded-card bg-primary text-white px-5 py-4 shadow-card active:scale-[0.98] transition-transform"
+          >
+            <p className="text-[11px] uppercase tracking-wider opacity-80">Тест · видите только вы</p>
+            <p className="text-lg font-bold leading-tight mt-0.5">21 день после праздников</p>
+            <p className="text-sm opacity-90 mt-1">Открыть кабинет курса</p>
+          </button>
+        )}
+
         {/* Section Title */}
         <div className="flex items-center gap-2">
           <div className="w-1 h-5 bg-primary rounded-full" />

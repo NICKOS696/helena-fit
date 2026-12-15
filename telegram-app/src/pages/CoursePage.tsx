@@ -1,0 +1,678 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
+import {
+  Dumbbell,
+  UtensilsCrossed,
+  Droplet,
+  Ruler,
+  Check,
+  ChevronRight,
+  Footprints,
+  Moon,
+  Play,
+  MessageCircle,
+  ShoppingBag,
+  FlaskConical,
+  Sparkles,
+} from 'lucide-react'
+import { recipesApi } from '@/lib/api'
+import { haptic } from '@/lib/telegram'
+import { isPreviewUser } from '@/lib/preview'
+import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
+import { Card } from '@/components/Card'
+import { HeaderBack } from '@/components/HeaderBack'
+import { thumbUrl, thumbFallback } from '@/utils/thumb'
+import { getShoppingList, toggleShoppingList } from '@/lib/shoppingList'
+
+/**
+ * ТЕСТОВЫЙ кабинет курса «21 день» — виден только владельцу (PREVIEW_IDS).
+ * Всё хранится в телефоне (localStorage), сервер и база не используются:
+ * оплаты, рассылок и реальных участников здесь нет. Меню собирается из
+ * настоящих рецептов сборников, тренировки пока заглушки.
+ */
+
+const TOTAL_DAYS = 21
+const STORE_KEY = 'course_preview_v1'
+const PRICE = '390 000 сум'
+
+type Kind = 'workout' | 'stretch' | 'walk' | 'rest'
+const WEEK: { kind: Kind; title: string; sub: string }[] = [
+  { kind: 'workout', title: 'Ноги и ягодицы', sub: '20 мин · видео' },
+  { kind: 'stretch', title: 'Растяжка', sub: '12 мин · видео' },
+  { kind: 'workout', title: 'Верх и пресс', sub: '18 мин · видео' },
+  { kind: 'walk', title: 'Прогулка', sub: '40 минут в бодром темпе' },
+  { kind: 'workout', title: 'Всё тело', sub: '22 мин · видео' },
+  { kind: 'stretch', title: 'Растяжка', sub: '12 мин · видео' },
+  { kind: 'rest', title: 'День отдыха', sub: 'Сон от 8 часов' },
+]
+const WEEK_THEME = ['Втягиваемся', 'Прибавляем', 'Закрепляем']
+const EXERCISES: Record<string, string[]> = {
+  'Ноги и ягодицы': ['Приседания — 3×15', 'Выпады назад — 3×12', 'Ягодичный мост — 3×20', 'Отведение ноги — 3×15'],
+  'Верх и пресс': ['Отжимания с колен — 3×10', 'Планка — 3×40 сек', 'Скручивания — 3×20', '«Супермен» — 3×15'],
+  'Всё тело': ['Бёрпи без прыжка — 3×10', 'Приседания — 3×15', 'Планка с касанием плеч — 3×20', 'Ягодичный мост — 3×20'],
+  Растяжка: ['Шея и плечи — 3 мин', 'Спина — 3 мин', 'Бёдра и ягодицы — 4 мин', 'Дыхание — 2 мин'],
+}
+
+type Store = { joined: boolean; day: number; done: Record<string, boolean> }
+const emptyStore: Store = { joined: false, day: 1, done: {} }
+const loadStore = (): Store => {
+  try {
+    const raw = localStorage.getItem(STORE_KEY)
+    return raw ? { ...emptyStore, ...JSON.parse(raw) } : emptyStore
+  } catch {
+    return emptyStore
+  }
+}
+
+const KindIcon = ({ kind }: { kind: Kind }) =>
+  kind === 'workout' ? (
+    <Dumbbell className="w-[18px] h-[18px] text-primary" />
+  ) : kind === 'walk' ? (
+    <Footprints className="w-[18px] h-[18px] text-primary" />
+  ) : kind === 'rest' ? (
+    <Moon className="w-[18px] h-[18px] text-primary" />
+  ) : (
+    <Sparkles className="w-[18px] h-[18px] text-primary" />
+  )
+
+const IconDot = ({ children }: { children: React.ReactNode }) => (
+  <span className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+    {children}
+  </span>
+)
+
+const CheckDot = ({ on }: { on: boolean }) => (
+  <span
+    className={clsx(
+      'w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-colors',
+      on ? 'bg-primary border-primary text-white' : 'border-gray-300 text-transparent',
+    )}
+  >
+    <Check className="w-4 h-4" />
+  </span>
+)
+
+export const CoursePage = () => {
+  const navigate = useNavigate()
+  useTelegramBackButton()
+  const allowed = isPreviewUser() || import.meta.env.DEV
+
+  const [store, setStore] = useState<Store>(loadStore)
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(store))
+    } catch {
+      /* хранилище недоступно — просто не запоминаем */
+    }
+  }, [store])
+
+  const [tab, setTab] = useState<'day' | 'path' | 'final'>('day')
+  const [openDay, setOpenDay] = useState<number | null>(null)
+  const [showWorkout, setShowWorkout] = useState(false)
+  const [note, setNote] = useState('')
+  const [showTest, setShowTest] = useState(false)
+  const flash = (text: string) => {
+    setNote(text)
+    setTimeout(() => setNote(''), 2600)
+  }
+
+  // Настоящие рецепты из сборников — из них собираем меню на каждый день
+  const { data: recipes } = useQuery({
+    queryKey: ['course-preview-recipes'],
+    enabled: allowed,
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      const list = (await recipesApi.getCollections()).data || []
+      const full = await Promise.all(
+        list.map((c: any) => recipesApi.getCollection(c.id).then((r) => r.data).catch(() => null)),
+      )
+      return full
+        .filter(Boolean)
+        .flatMap((c: any) =>
+          (c.recipes || [])
+            .filter((r: any) => !r.locked)
+            .map((r: any) => ({ ...r, collectionId: c.id })),
+        )
+    },
+  })
+
+  const menuFor = useMemo(() => {
+    const by = (cat: string) => (recipes || []).filter((r: any) => r.category === cat)
+    const breakfast = by('BREAKFAST')
+    const main = by('MAIN_COURSE')
+    const salad = by('SALAD')
+    const pick = (arr: any[], i: number) => (arr.length ? arr[i % arr.length] : null)
+    return (d: number) =>
+      [
+        { meal: 'Завтрак', r: pick(breakfast, d - 1) },
+        { meal: 'Обед', r: pick(main, (d - 1) * 2) },
+        { meal: 'Ужин', r: d % 2 ? pick(salad, d - 1) : pick(main, (d - 1) * 2 + 7) },
+      ].filter((m) => m.r)
+  }, [recipes])
+
+  if (!allowed) return <Navigate to="/" replace />
+
+  const day = openDay ?? store.day
+  const plan = WEEK[(day - 1) % 7]
+  const weekNo = Math.ceil(day / 7)
+  const menu = menuFor(day)
+  const kcal = menu.reduce((s, m) => s + (m.r.caloriesPerServing || 0), 0)
+  const needsMeasure = day === 1 || day === TOTAL_DAYS
+
+  const tasksOf = (d: number) => ['act', 'menu', 'habits', ...(d === 1 || d === TOTAL_DAYS ? ['measure'] : [])]
+  const isDone = (d: number, t: string) => !!store.done[`${d}-${t}`]
+  const dayClosed = (d: number) => tasksOf(d).every((t) => isDone(d, t))
+  const closedCount = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1).filter(dayClosed).length
+  const toggle = (t: string) => {
+    haptic.selection()
+    setStore((s) => {
+      const key = `${day}-${t}`
+      const done = { ...s.done, [key]: !s.done[key] }
+      return { ...s, done }
+    })
+  }
+
+  const addMenuToList = () => {
+    haptic.impact('light')
+    const inList = new Set(getShoppingList().map((r) => r.id))
+    menu.forEach(({ r }) => {
+      if (!inList.has(r.id))
+        toggleShoppingList({
+          id: r.id,
+          collectionId: r.collectionId,
+          title: r.title,
+          coverImage: r.coverImage,
+          ingredients: r.ingredients,
+        })
+    })
+    flash('Продукты на день добавлены в список покупок')
+  }
+
+  const header = (
+    <div className="sticky top-[var(--app-safe-top)] bg-white border-b border-gray-100 px-4 py-2.5 flex items-center gap-3 z-10">
+      <HeaderBack onClick={() => navigate(-1)} />
+      <h1 className="text-[17px] font-semibold leading-tight text-text-primary truncate py-1 flex-1">
+        21 день после праздников
+      </h1>
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 rounded-full px-2 py-1">
+        тест
+      </span>
+    </div>
+  )
+
+  // ---------- Приглашение (ещё не участвует) ----------
+  if (!store.joined) {
+    return (
+      <div className="pb-4">
+        {header}
+        <div className="px-3 py-4 space-y-3">
+          <div className="rounded-card bg-primary text-white p-5">
+            <p className="text-[11px] uppercase tracking-wider opacity-80">Курс · старт 15 января</p>
+            <h2 className="text-[22px] font-bold leading-tight mt-1">21 день после праздников</h2>
+            <p className="text-sm opacity-90 mt-2 leading-relaxed">
+              Тренировка, меню и чек-лист на каждый день. Замеры до и после — результат видно в
+              цифрах.
+            </p>
+          </div>
+          <Card>
+            <h3 className="text-base font-bold text-text-primary mb-1">Что внутри</h3>
+            <div className="divide-y divide-gray-100">
+              {[
+                { i: <Dumbbell className="w-[18px] h-[18px] text-primary" />, t: '9 тренировок и растяжки', s: '15–25 минут, дома' },
+                { i: <UtensilsCrossed className="w-[18px] h-[18px] text-primary" />, t: 'Меню на каждый день', s: 'со списком покупок' },
+                { i: <Ruler className="w-[18px] h-[18px] text-primary" />, t: 'Замеры и фото', s: 'в первый и последний день' },
+                { i: <MessageCircle className="w-[18px] h-[18px] text-primary" />, t: 'Общий чат с Еленой', s: 'до 50 участниц' },
+              ].map((x) => (
+                <div key={x.t} className="flex items-center gap-3 py-2.5">
+                  <IconDot>{x.i}</IconDot>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-text-primary">{x.t}</p>
+                    <p className="text-xs text-text-secondary">{x.s}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <Card>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-xl font-bold text-text-primary">{PRICE}</p>
+              <p className="text-xs text-text-secondary">цена условная</p>
+            </div>
+            <button
+              onClick={() => {
+                haptic.notify('success')
+                setStore((s) => ({ ...s, joined: true }))
+              }}
+              className="w-full mt-3 bg-primary text-white py-3 rounded-xl font-medium active:scale-[0.98] transition-transform"
+            >
+              Участвовать
+            </button>
+            <p className="text-xs text-text-secondary mt-2 text-center">
+              Тест: оплаты нет, кнопка сразу открывает кабинет
+            </p>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
+  // ---------- Кабинет ----------
+  const tabs: { v: typeof tab; label: string }[] = [
+    { v: 'day', label: openDay && openDay !== store.day ? `День ${openDay}` : 'Сегодня' },
+    { v: 'path', label: 'Мой путь' },
+    { v: 'final', label: 'Итог' },
+  ]
+
+  return (
+    <div className="pb-4">
+      {header}
+      <div className="px-3 py-4 space-y-3">
+        {/* Переключатель экранов */}
+        <div className="flex gap-1 p-1 bg-white rounded-xl shadow-card">
+          {tabs.map((t) => (
+            <button
+              key={t.v}
+              onClick={() => {
+                haptic.selection()
+                setTab(t.v)
+                if (t.v !== 'day') setShowWorkout(false)
+              }}
+              className={clsx(
+                'flex-1 py-2 rounded-lg text-[13px] font-medium transition-colors',
+                tab === t.v ? 'bg-primary text-white' : 'text-text-secondary',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'day' && (
+          <>
+            <div className="rounded-card bg-primary text-white px-5 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] uppercase tracking-wider opacity-80">
+                  День {day} из {TOTAL_DAYS} · неделя {weekNo}: {WEEK_THEME[weekNo - 1]}
+                </p>
+                {openDay && openDay !== store.day && (
+                  <button
+                    onClick={() => setOpenDay(null)}
+                    className="text-[11px] bg-white/20 rounded-full px-2 py-0.5 shrink-0"
+                  >
+                    к сегодня
+                  </button>
+                )}
+              </div>
+              <h2 className="text-lg font-bold leading-tight mt-1">
+                {dayClosed(day) ? 'День закрыт — отлично' : `Сегодня: ${plan.title.toLowerCase()}`}
+              </h2>
+              <div className="h-1.5 bg-white/30 rounded-full mt-3 overflow-hidden">
+                <div
+                  className="h-full bg-white rounded-full transition-all"
+                  style={{ width: `${Math.round((closedCount / TOTAL_DAYS) * 100)}%` }}
+                />
+              </div>
+              <p className="text-[11px] opacity-80 mt-1.5">
+                Закрыто дней: {closedCount} из {TOTAL_DAYS}
+              </p>
+            </div>
+
+            <Card>
+              <h3 className="text-base font-bold text-text-primary mb-1">План на сегодня</h3>
+              <div className="divide-y divide-gray-100">
+                <div className="flex items-center gap-3 py-2.5">
+                  <IconDot>
+                    <KindIcon kind={plan.kind} />
+                  </IconDot>
+                  <button
+                    className="flex-1 min-w-0 text-left"
+                    onClick={() => plan.kind !== 'walk' && plan.kind !== 'rest' && setShowWorkout((v) => !v)}
+                  >
+                    <p className="text-sm text-text-primary">
+                      {plan.kind === 'workout' ? `Тренировка: ${plan.title.toLowerCase()}` : plan.title}
+                    </p>
+                    <p className="text-xs text-text-secondary">
+                      {plan.sub}
+                      {(plan.kind === 'workout' || plan.kind === 'stretch') && ' · открыть'}
+                    </p>
+                  </button>
+                  <button onClick={() => toggle('act')} aria-label="Отметить">
+                    <CheckDot on={isDone(day, 'act')} />
+                  </button>
+                </div>
+                {showWorkout && (plan.kind === 'workout' || plan.kind === 'stretch') && (
+                  <div className="py-3">
+                    <div className="aspect-video rounded-xl bg-gray-100 flex flex-col items-center justify-center text-text-secondary">
+                      <Play className="w-8 h-8 mb-1" />
+                      <p className="text-xs">Видео появится после съёмки</p>
+                    </div>
+                    <ul className="mt-3 space-y-1.5">
+                      {(EXERCISES[plan.title] || []).map((e) => (
+                        <li key={e} className="text-sm text-text-primary flex gap-2">
+                          <span className="text-primary">•</span>
+                          {e}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-text-secondary mt-2">Упражнения — пример, не программа</p>
+                  </div>
+                )}
+                <div className="flex items-center gap-3 py-2.5">
+                  <IconDot>
+                    <UtensilsCrossed className="w-[18px] h-[18px] text-primary" />
+                  </IconDot>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-text-primary">Меню дня</p>
+                    <p className="text-xs text-text-secondary">
+                      {menu.length ? `${menu.length} рецепта${kcal ? ` · ${kcal} ккал` : ''}` : 'рецепты загружаются'}
+                    </p>
+                  </div>
+                  <button onClick={() => toggle('menu')} aria-label="Отметить">
+                    <CheckDot on={isDone(day, 'menu')} />
+                  </button>
+                </div>
+                <div className="flex items-center gap-3 py-2.5">
+                  <IconDot>
+                    <Droplet className="w-[18px] h-[18px] text-primary" />
+                  </IconDot>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-text-primary">Вода, шаги, сон</p>
+                    <p className="text-xs text-text-secondary">2 л · 8000 шагов · 8 часов</p>
+                  </div>
+                  <button onClick={() => toggle('habits')} aria-label="Отметить">
+                    <CheckDot on={isDone(day, 'habits')} />
+                  </button>
+                </div>
+                {needsMeasure && (
+                  <div className="flex items-center gap-3 py-2.5">
+                    <IconDot>
+                      <Ruler className="w-[18px] h-[18px] text-primary" />
+                    </IconDot>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-text-primary">
+                        {day === 1 ? 'Замеры и фото «до»' : 'Замеры и фото «после»'}
+                      </p>
+                      <p className="text-xs text-text-secondary">
+                        {day === 1 ? 'можно сдать в первые три дня' : 'чтобы увидеть результат'}
+                      </p>
+                    </div>
+                    <button onClick={() => toggle('measure')} aria-label="Отметить">
+                      <CheckDot on={isDone(day, 'measure')} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            {menu.length > 0 && (
+              <Card>
+                <h3 className="text-base font-bold text-text-primary mb-1">Меню дня</h3>
+                <div className="divide-y divide-gray-100">
+                  {menu.map(({ meal, r }) => (
+                    <button
+                      key={meal}
+                      onClick={() => navigate(`/recipes/${r.collectionId}/recipe/${r.id}`)}
+                      className="w-full flex items-center gap-3 py-2.5 text-left"
+                    >
+                      {r.coverImage ? (
+                        <img
+                          src={thumbUrl(r.coverImage)}
+                          onError={thumbFallback(r.coverImage)}
+                          alt=""
+                          className="w-12 h-12 rounded-xl object-cover bg-gray-100 shrink-0"
+                        />
+                      ) : (
+                        <span className="w-12 h-12 rounded-xl bg-gray-100 shrink-0" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-text-primary line-clamp-2">{r.title}</p>
+                        <p className="text-xs text-text-secondary">
+                          {meal}
+                          {r.caloriesPerServing ? ` · ${r.caloriesPerServing} ккал` : ''}
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={addMenuToList}
+                  className="w-full mt-2 bg-primary/10 text-primary-dark py-2.5 rounded-xl text-sm font-medium flex items-center justify-center gap-2"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  Список покупок на день
+                </button>
+              </Card>
+            )}
+
+            <Card onClick={() => flash('Тест: здесь откроется общий чат курса')}>
+              <div className="flex items-center gap-3">
+                <IconDot>
+                  <MessageCircle className="w-[18px] h-[18px] text-primary" />
+                </IconDot>
+                <div className="flex-1">
+                  <p className="text-sm text-text-primary">Чат курса</p>
+                  <p className="text-xs text-text-secondary">вопросы Елене и поддержка группы</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-gray-300" />
+              </div>
+            </Card>
+          </>
+        )}
+
+        {tab === 'path' && (
+          <>
+            <Card>
+              <h3 className="text-base font-bold text-text-primary mb-3">Мой путь</h3>
+              <div className="grid grid-cols-7 gap-1.5">
+                {Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1).map((d) => {
+                  const closed = dayClosed(d)
+                  const missed = !closed && d < store.day
+                  return (
+                    <button
+                      key={d}
+                      onClick={() => {
+                        haptic.selection()
+                        setOpenDay(d)
+                        setShowWorkout(false)
+                        setTab('day')
+                      }}
+                      className={clsx(
+                        'aspect-square rounded-xl text-[13px] flex items-center justify-center',
+                        closed && 'bg-primary text-white',
+                        missed && 'bg-orange-50 text-orange-700',
+                        !closed && !missed && d === store.day && 'bg-white ring-2 ring-primary font-bold text-text-primary',
+                        !closed && !missed && d !== store.day && 'bg-gray-100 text-text-secondary',
+                      )}
+                    >
+                      {d}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-text-secondary">
+                <span className="flex items-center gap-1.5">
+                  <i className="w-2.5 h-2.5 rounded-full bg-primary" /> закрыт
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <i className="w-2.5 h-2.5 rounded-full bg-orange-200" /> пропущен — можно догнать
+                </span>
+              </div>
+              <p className="text-xs text-text-secondary mt-2">Нажми на день, чтобы открыть его</p>
+            </Card>
+            <Card>
+              <h3 className="text-base font-bold text-text-primary mb-1">Недели</h3>
+              <div className="divide-y divide-gray-100">
+                {WEEK_THEME.map((t, i) => {
+                  const days = Array.from({ length: 7 }, (_, k) => i * 7 + k + 1)
+                  const n = days.filter(dayClosed).length
+                  return (
+                    <div key={t} className="flex items-center gap-3 py-2.5">
+                      <IconDot>
+                        <span className="text-sm font-semibold text-primary">{i + 1}</span>
+                      </IconDot>
+                      <div className="flex-1">
+                        <p className="text-sm text-text-primary">{t}</p>
+                        <p className="text-xs text-text-secondary">3 тренировки · 2 растяжки · прогулка</p>
+                      </div>
+                      <span className="text-xs text-text-secondary">{n} из 7</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
+          </>
+        )}
+
+        {tab === 'final' && (
+          <>
+            <div className="rounded-card bg-primary text-white px-5 py-4">
+              <p className="text-[11px] uppercase tracking-wider opacity-80">Так будет на 21-й день</p>
+              <h2 className="text-xl font-bold leading-tight mt-1">Ты это сделала 🌿</h2>
+              <p className="text-sm opacity-90 mt-1">
+                Закрыто дней: {closedCount} из {TOTAL_DAYS}
+              </p>
+            </div>
+            <Card>
+              <h3 className="text-base font-bold text-text-primary mb-3">Результат за 21 день</h3>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {[
+                  { v: '−2,4', l: 'кг' },
+                  { v: '−4', l: 'см талия' },
+                  { v: '−3', l: 'см бёдра' },
+                ].map((s) => (
+                  <div key={s.l} className="bg-background rounded-xl py-3">
+                    <p className="text-lg font-bold text-text-primary">{s.v}</p>
+                    <p className="text-xs text-text-secondary">{s.l}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                {['День 1', 'День 21'].map((l) => (
+                  <div
+                    key={l}
+                    className="aspect-[3/4] rounded-xl bg-gradient-to-br from-gray-200 to-gray-300 flex items-end p-2 text-xs text-white"
+                  >
+                    {l}
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-text-secondary mt-2">
+                Цифры и фото — пример. В настоящем курсе здесь будут замеры и фото участницы.
+              </p>
+            </Card>
+            <Card>
+              <h3 className="text-base font-bold text-text-primary">Остаться с нами</h3>
+              <p className="text-sm text-text-secondary mt-1 mb-3">
+                План на каждый день, чат и замеры раз в месяц — дальше по подписке.
+              </p>
+              <button
+                onClick={() => flash('Тест: здесь будет оплата подписки')}
+                className="w-full bg-primary text-white py-3 rounded-xl font-medium"
+              >
+                Продолжить · 99 000 сум в месяц
+              </button>
+            </Card>
+            <Card>
+              <h3 className="text-base font-bold text-text-primary">Оставить рецепты себе</h3>
+              <p className="text-sm text-text-secondary mt-1 mb-3">
+                Доступ к сборникам закончится через 3 дня. Участницам — скидка 30%.
+              </p>
+              <button
+                onClick={() => navigate('/recipes')}
+                className="w-full bg-primary/10 text-primary-dark py-3 rounded-xl font-medium"
+              >
+                Оставить навсегда
+              </button>
+            </Card>
+          </>
+        )}
+
+        {/* Тестовая панель — в настоящем курсе её не будет */}
+        <div className="rounded-card border border-dashed border-amber-300 bg-amber-50/60 p-3">
+          <button
+            onClick={() => setShowTest((v) => !v)}
+            className="w-full flex items-center gap-2 text-left text-sm font-medium text-amber-800"
+          >
+            <FlaskConical className="w-4 h-4" />
+            <span className="flex-1">Тестовый режим — видите только вы</span>
+            <span className="text-xs">{showTest ? 'свернуть' : 'открыть'}</span>
+          </button>
+          {showTest && (
+            <div className="mt-3 space-y-3">
+              <p className="text-xs text-amber-900/80">
+                Отметки хранятся только в этом телефоне. Здесь можно «перемотать» курс, чтобы
+                посмотреть любой день.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setOpenDay(null)
+                    setStore((s) => ({ ...s, day: Math.max(1, s.day - 1) }))
+                  }}
+                  className="flex-1 bg-white rounded-lg py-2 text-sm text-text-primary shadow-card"
+                >
+                  ← день назад
+                </button>
+                <span className="text-sm font-semibold text-text-primary w-16 text-center">
+                  день {store.day}
+                </span>
+                <button
+                  onClick={() => {
+                    setOpenDay(null)
+                    setStore((s) => ({ ...s, day: Math.min(TOTAL_DAYS, s.day + 1) }))
+                  }}
+                  className="flex-1 bg-white rounded-lg py-2 text-sm text-text-primary shadow-card"
+                >
+                  день вперёд →
+                </button>
+              </div>
+              <div>
+                <p className="text-xs text-amber-900/80 mb-1.5">Так выглядит утреннее сообщение от бота:</p>
+                <div className="bg-white rounded-2xl rounded-bl-md px-3 py-2.5 text-sm text-text-primary shadow-card">
+                  Доброе утро! Сегодня <b>день {store.day} из {TOTAL_DAYS}</b> 🌿
+                  <br />
+                  {WEEK[(store.day - 1) % 7].title} — {WEEK[(store.day - 1) % 7].sub.split(' · ')[0]}.
+                  {menuFor(store.day).length > 0 &&
+                    ` В меню: ${menuFor(store.day)
+                      .map((m) => m.r.title.toLowerCase())
+                      .join(', ')}.`}
+                </div>
+                <div className="bg-white rounded-xl mt-1.5 py-2 text-center text-sm font-medium text-sky-600 shadow-card">
+                  Открыть день {store.day}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setStore((s) => ({ ...s, done: {}, day: 1 }))}
+                  className="flex-1 bg-white rounded-lg py-2 text-sm text-text-primary shadow-card"
+                >
+                  Сбросить отметки
+                </button>
+                <button
+                  onClick={() => {
+                    setTab('day')
+                    setOpenDay(null)
+                    setStore(emptyStore)
+                  }}
+                  className="flex-1 bg-white rounded-lg py-2 text-sm text-text-primary shadow-card"
+                >
+                  Выйти из курса
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Всплывающая подсказка */}
+      {note && (
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-28 z-40 bg-text-primary text-white text-sm px-4 py-2.5 rounded-full shadow-lg max-w-[90%] text-center">
+          {note}
+        </div>
+      )}
+    </div>
+  )
+}
