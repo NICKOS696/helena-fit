@@ -461,7 +461,7 @@ export const CourseDetailPage = () => {
       label: openDay && openDay !== store.day ? `День ${openDay}` : "Сегодня",
     },
     { v: "path", label: "Мой путь" },
-    { v: "final", label: "Итог" },
+    { v: "final", label: "Итоги" },
   ];
 
   return (
