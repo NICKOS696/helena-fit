@@ -208,28 +208,42 @@ export const CourseDetailPage = () => {
       <div className="pb-4">
         {header}
         <div className="px-3 py-4 space-y-3">
-          <div className="rounded-card bg-primary text-white p-5">
-            <p className="text-[11px] uppercase tracking-wider opacity-80">Курс · старт 15 января</p>
-            <h2 className="text-[22px] font-bold leading-tight mt-1">21 день после праздников</h2>
-            <p className="text-sm opacity-90 mt-2 leading-relaxed">
-              Тренировка, меню и чек-лист на каждый день. Замеры до и после — результат видно в
-              цифрах.
-            </p>
+          <div
+            className="relative rounded-card text-white p-5 overflow-hidden"
+            style={{ background: 'linear-gradient(135deg, #5E6A48 0%, #7F8B66 55%, #A3AD8A 100%)' }}
+          >
+            <span className="absolute -right-3 -bottom-12 text-[150px] font-bold leading-none text-white/15 select-none">
+              21
+            </span>
+            <span className="absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/10" />
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 bg-white/95 text-primary-dark rounded-full px-3 py-1 text-xs font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                Старт 15 января
+              </span>
+              <h2 className="text-[22px] font-bold leading-tight mt-3">21 день после праздников</h2>
+              <p className="text-sm opacity-95 mt-2 leading-relaxed max-w-[17rem]">
+                Тренировка, меню и чек-лист на каждый день. Замеры до и после — результат видно в
+                цифрах.
+              </p>
+            </div>
           </div>
           <Card>
             <h3 className="text-base font-bold text-text-primary mb-3">Что внутри</h3>
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { i: Dumbbell, n: '9', t: 'тренировок и растяжки', s: '15–25 минут, дома' },
-                { i: UtensilsCrossed, n: '21', t: 'день готового меню', s: 'со списком покупок' },
-                { i: Ruler, n: '2', t: 'замера и фото', s: 'в первый и последний день' },
-                { i: MessageCircle, n: '50', t: 'участниц в чате', s: 'общий чат с Еленой' },
-              ].map(({ i: Icon, n, t, s }) => (
-                <div key={t} className="rounded-2xl bg-background p-3.5 flex flex-col">
+                { i: Dumbbell, n: '9', t: 'тренировок и растяжки', s: '15–25 минут, дома', bg: '#EDF0E4', fg: '#5E6A48' },
+                { i: UtensilsCrossed, n: '21', t: 'день готового меню', s: 'со списком покупок', bg: '#FBF0D9', fg: '#A9781A' },
+                { i: Ruler, n: '2', t: 'замера и фото', s: 'в первый и последний день', bg: '#F6E6DC', fg: '#A8623C' },
+                { i: MessageCircle, n: '50', t: 'участниц в чате', s: 'общий чат с Еленой', bg: '#E4EEEC', fg: '#3F7A70' },
+              ].map(({ i: Icon, n, t, s, bg, fg }) => (
+                <div key={t} className="rounded-2xl p-3.5 flex flex-col" style={{ background: bg }}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[28px] font-bold leading-none text-primary-dark">{n}</span>
-                    <span className="w-9 h-9 rounded-full bg-primary flex items-center justify-center shrink-0">
-                      <Icon className="w-[18px] h-[18px] text-white" strokeWidth={1.8} />
+                    <span className="text-[28px] font-bold leading-none" style={{ color: fg }}>
+                      {n}
+                    </span>
+                    <span className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0">
+                      <Icon className="w-[18px] h-[18px]" strokeWidth={1.8} style={{ color: fg }} />
                     </span>
                   </div>
                   <p className="text-sm font-semibold text-text-primary leading-snug mt-2.5">{t}</p>
