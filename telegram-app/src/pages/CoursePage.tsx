@@ -83,7 +83,17 @@ const EXERCISES: Record<string, string[]> = {
   ],
 };
 
-type Measure = { w: string; waist: string; hips: string };
+// Те же замеры, что сдают личные клиенты в «Моём прогрессе»
+type Measure = Record<string, string>;
+const M_FIELDS: { key: string; label: string; hint?: string; unit: string }[] = [
+  { key: "w", label: "Вес", unit: "кг" },
+  { key: "chest", label: "Грудь", unit: "см" },
+  { key: "waist", label: "Талия", unit: "см" },
+  { key: "belly", label: "Живот", hint: "по самой выпуклой части", unit: "см" },
+  { key: "hips", label: "Бёдра", hint: "по самой выпуклой части", unit: "см" },
+  { key: "thigh", label: "Нога", hint: "под ягодицами", unit: "см" },
+];
+const M_ANGLES = ["Спереди", "Сбоку слева", "Сбоку справа", "Сзади"];
 type Store = {
   joined: boolean;
   day: number;
@@ -126,7 +136,7 @@ export const CourseDetailPage = () => {
   const [showWorkout, setShowWorkout] = useState(false);
   const [note, setNote] = useState("");
   const [showMeasure, setShowMeasure] = useState(false);
-  const [mForm, setMForm] = useState<Measure>({ w: "", waist: "", hips: "" });
+  const [mForm, setMForm] = useState<Measure>({});
   const [showTest, setShowTest] = useState(false);
   const flash = (text: string) => {
     setNote(text);
@@ -363,10 +373,10 @@ export const CourseDetailPage = () => {
   const mKey = day === 1 ? "before" : "after";
   const saved = store.measures?.[mKey];
   const openMeasure = () => {
-    setMForm(saved || { w: "", waist: "", hips: "" });
+    setMForm(saved || {});
     setShowMeasure((v) => !v);
   };
-  const mValid = [mForm.w, mForm.waist, mForm.hips].every((v) => num(v) > 0);
+  const mValid = M_FIELDS.every((f) => num(mForm[f.key] || "") > 0);
   const saveMeasure = () => {
     haptic.notify("success");
     setStore((s) => ({
@@ -453,6 +463,13 @@ export const CourseDetailPage = () => {
           { v: "−4", l: "см талия" },
           { v: "−3", l: "см бёдра" },
         ];
+  const allDays = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
+  const missedCount = allDays.filter(
+    (d) => d < store.day && !dayClosed(d),
+  ).length;
+  const workoutsDone = allDays.filter(
+    (d) => WEEK[(d - 1) % 7].kind === "workout" && isDone(d, "act"),
+  ).length;
   const doneToday = tasks.filter((t) => isDone(day, t.key)).length;
 
   const tabs: { v: typeof tab; label: string }[] = [
@@ -672,45 +689,47 @@ export const CourseDetailPage = () => {
                             Измеряй утром натощак сантиметровой лентой. Цифры и
                             фото видишь только ты и Елена.
                           </p>
-                          <div className="grid grid-cols-3 gap-2 mt-3">
-                            {(
-                              [
-                                ["w", "Вес, кг"],
-                                ["waist", "Талия, см"],
-                                ["hips", "Бёдра, см"],
-                              ] as const
-                            ).map(([f, label]) => (
-                              <label key={f} className="block">
-                                <span className="text-[11px] text-text-secondary">
-                                  {label}
+                          <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 mt-3">
+                            {M_FIELDS.map((f) => (
+                              <label key={f.key} className="block">
+                                <span className="text-xs text-text-primary">
+                                  {f.label}, {f.unit}
                                 </span>
                                 <input
-                                  id={`course-m-${f}`}
+                                  id={`course-m-${f.key}`}
                                   inputMode="decimal"
-                                  value={mForm[f]}
+                                  value={mForm[f.key] || ""}
                                   onChange={(e) =>
                                     setMForm((m) => ({
                                       ...m,
-                                      [f]: e.target.value,
+                                      [f.key]: e.target.value,
                                     }))
                                   }
                                   placeholder="0"
                                   className="w-full mt-1 rounded-xl bg-background px-3 py-2.5 text-[15px] font-semibold text-text-primary outline-none focus:ring-2 focus:ring-primary/40"
                                 />
+                                <span className="block text-[10px] text-text-secondary mt-0.5 min-h-[14px]">
+                                  {f.hint || ""}
+                                </span>
                               </label>
                             ))}
                           </div>
-                          <div className="grid grid-cols-3 gap-2 mt-2">
-                            {["Спереди", "Сбоку", "Сзади"].map((l) => (
+                          <p className="text-xs text-text-primary mt-2">
+                            Фото в полный рост
+                          </p>
+                          <div className="grid grid-cols-4 gap-2 mt-1.5">
+                            {M_ANGLES.map((l) => (
                               <button
                                 key={l}
                                 onClick={() =>
                                   flash("Тест: здесь откроется камера")
                                 }
-                                className="aspect-[3/4] rounded-xl border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1 text-text-secondary"
+                                className="aspect-[3/4] rounded-xl border border-dashed border-gray-300 flex flex-col items-center justify-center gap-1 px-1 text-text-secondary"
                               >
                                 <Camera className="w-5 h-5" strokeWidth={1.6} />
-                                <span className="text-[11px]">{l}</span>
+                                <span className="text-[10px] leading-tight text-center">
+                                  {l}
+                                </span>
                               </button>
                             ))}
                           </div>
@@ -842,89 +861,166 @@ export const CourseDetailPage = () => {
 
         {tab === "path" && (
           <>
-            <Card>
-              <h3 className="text-base font-bold text-text-primary mb-3">
-                Мой путь
-              </h3>
-              <div className="grid grid-cols-7 gap-1.5">
-                {Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1).map(
-                  (d) => {
-                    const closed = dayClosed(d);
-                    const missed = !closed && d < store.day;
-                    return (
-                      <button
-                        key={d}
-                        onClick={() => {
-                          haptic.selection();
-                          setOpenDay(d);
-                          setShowWorkout(false);
-                          setTab("day");
-                        }}
-                        className={clsx(
-                          "aspect-square rounded-xl text-[13px] flex items-center justify-center",
-                          closed && "bg-primary text-white",
-                          missed && "bg-orange-50 text-orange-700",
-                          !closed &&
-                            !missed &&
-                            d === store.day &&
-                            "bg-white ring-2 ring-primary font-bold text-text-primary",
-                          !closed &&
-                            !missed &&
-                            d !== store.day &&
-                            "bg-gray-100 text-text-secondary",
-                        )}
-                      >
-                        {d}
-                      </button>
-                    );
-                  },
-                )}
+            <div
+              className="relative rounded-card text-white p-5 overflow-hidden"
+              style={{ background: HERO_BG }}
+            >
+              <span className="absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/10" />
+              <div className="relative flex items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 bg-white/95 text-primary-dark rounded-full px-3 py-1 text-xs font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    Идёт день {store.day} из {TOTAL_DAYS}
+                  </span>
+                  <h2 className="text-[24px] font-bold leading-tight mt-3">
+                    Мой путь
+                  </h2>
+                  <p className="text-sm opacity-95 mt-1">
+                    {missedCount > 0
+                      ? "Пропущенные дни можно догнать"
+                      : "Идёшь без пропусков — так держать"}
+                  </p>
+                </div>
+                <div className="relative w-[68px] h-[68px] shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.28)"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeDasharray={`${(closedCount / TOTAL_DAYS) * 97.4} 97.4`}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                    <span className="text-lg font-bold">
+                      {Math.round((closedCount / TOTAL_DAYS) * 100)}%
+                    </span>
+                    <span className="text-[9px] opacity-85 mt-0.5">пройдено</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-text-secondary">
-                <span className="flex items-center gap-1.5">
-                  <i className="w-2.5 h-2.5 rounded-full bg-primary" /> закрыт
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <i className="w-2.5 h-2.5 rounded-full bg-orange-200" />{" "}
-                  пропущен — можно догнать
-                </span>
+              <div className="relative grid grid-cols-3 gap-2 mt-4">
+                {[
+                  { v: closedCount, l: "дней закрыто" },
+                  { v: workoutsDone, l: "тренировок" },
+                  { v: missedCount, l: "пропущено" },
+                ].map((x) => (
+                  <div key={x.l} className="rounded-xl bg-white/15 px-3 py-2">
+                    <p className="text-lg font-bold leading-none">{x.v}</p>
+                    <p className="text-[11px] opacity-90 mt-1">{x.l}</p>
+                  </div>
+                ))}
               </div>
-              <p className="text-xs text-text-secondary mt-2">
-                Нажми на день, чтобы открыть его
-              </p>
-            </Card>
-            <Card>
-              <h3 className="text-base font-bold text-text-primary mb-1">
-                Недели
-              </h3>
-              <div className="divide-y divide-gray-100">
-                {WEEK_THEME.map((t, i) => {
-                  const days = Array.from(
-                    { length: 7 },
-                    (_, k) => i * 7 + k + 1,
-                  );
-                  const n = days.filter(dayClosed).length;
-                  return (
-                    <div key={t} className="flex items-center gap-3 py-2.5">
-                      <IconDot>
-                        <span className="text-sm font-semibold text-primary">
-                          {i + 1}
-                        </span>
-                      </IconDot>
-                      <div className="flex-1">
-                        <p className="text-sm text-text-primary">{t}</p>
-                        <p className="text-xs text-text-secondary">
-                          3 тренировки · 2 растяжки · прогулка
-                        </p>
-                      </div>
-                      <span className="text-xs text-text-secondary">
-                        {n} из 7
+            </div>
+
+            {WEEK_THEME.map((theme, wi) => {
+              const days = Array.from({ length: 7 }, (_, k) => wi * 7 + k + 1);
+              const n = days.filter(dayClosed).length;
+              return (
+                <Card key={theme}>
+                  <div className="flex items-baseline justify-between gap-3 mb-3">
+                    <h3 className="text-base font-bold text-text-primary">
+                      Неделя {wi + 1}
+                      <span className="font-normal text-text-secondary">
+                        {" "}
+                        · {theme}
                       </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
+                    </h3>
+                    <span className="text-xs text-text-secondary shrink-0">
+                      {n} из 7
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {days.map((d) => {
+                      const closed = dayClosed(d);
+                      const missed = !closed && d < store.day;
+                      const today = !closed && d === store.day;
+                      const K = KIND_ICON[WEEK[(d - 1) % 7].kind];
+                      return (
+                        <button
+                          key={d}
+                          onClick={() => {
+                            haptic.selection();
+                            setOpenDay(d);
+                            setShowWorkout(false);
+                            setShowMeasure(false);
+                            setTab("day");
+                          }}
+                          className={clsx(
+                            "h-[58px] rounded-xl flex flex-col items-center justify-center gap-1 transition-colors",
+                            closed && "bg-primary text-white",
+                            today &&
+                              "bg-white ring-2 ring-primary text-text-primary",
+                            !closed &&
+                              !missed &&
+                              !today &&
+                              "bg-background text-text-secondary",
+                          )}
+                          style={
+                            missed
+                              ? { background: "#F6E6DC", color: "#A8623C" }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className={clsx(
+                              "text-[13px] leading-none",
+                              (closed || today) && "font-bold",
+                            )}
+                          >
+                            {d}
+                          </span>
+                          {closed ? (
+                            <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                          ) : (
+                            <K className="w-3.5 h-3.5" strokeWidth={1.8} />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              );
+            })}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs text-text-secondary">
+              <span className="flex items-center gap-1.5">
+                <i className="w-2.5 h-2.5 rounded-full bg-primary" /> закрыт
+              </span>
+              <span className="flex items-center gap-1.5">
+                <i
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ background: "#E3B79E" }}
+                />{" "}
+                пропущен
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Dumbbell className="w-3.5 h-3.5" /> тренировка
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" /> растяжка
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Footprints className="w-3.5 h-3.5" /> прогулка
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Moon className="w-3.5 h-3.5" /> отдых
+              </span>
+            </div>
+            <p className="text-xs text-text-secondary px-1">
+              Нажми на любой день, чтобы открыть его.
+            </p>
           </>
         )}
 
