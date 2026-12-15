@@ -717,35 +717,71 @@ export const CoursesPage = () => {
             haptic.selection()
             navigate('/course/january')
           }}
-          className="w-full text-left rounded-card bg-primary text-white p-5 shadow-card active:scale-[0.98] transition-transform"
+          className="w-full text-left rounded-card bg-white overflow-hidden shadow-card active:scale-[0.98] transition-transform"
         >
-          <p className="text-[11px] uppercase tracking-wider opacity-80">
-            {store.joined ? 'Ты участвуешь' : 'Набор открыт · старт 15 января'}
-          </p>
-          <h2 className="text-xl font-bold leading-tight mt-1">21 день после праздников</h2>
-          {store.joined ? (
-            <>
-              <div className="h-1.5 bg-white/30 rounded-full mt-3 overflow-hidden">
-                <div
-                  className="h-full bg-white rounded-full"
-                  style={{ width: `${Math.round((closed / TOTAL_DAYS) * 100)}%` }}
-                />
-              </div>
-              <p className="text-[11px] opacity-80 mt-1.5">
-                День {store.day} из {TOTAL_DAYS} · закрыто {closed}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm opacity-90 mt-2 leading-relaxed">
-              Тренировка, меню и чек-лист на каждый день. Дома, 15–25 минут.
-            </p>
-          )}
-          <div className="flex items-center justify-between gap-3 mt-4">
-            <span className="text-sm font-semibold">{store.joined ? '' : PRICE}</span>
-            <span className="inline-flex items-center gap-1 bg-white text-primary-dark rounded-full pl-4 pr-3 py-2 text-sm font-medium">
-              {store.joined ? 'Продолжить' : 'Подробнее'}
-              <ChevronRight className="w-4 h-4" />
+          {/* Обложка: пока рисованная, позже сюда встанет фото Елены */}
+          <div
+            className="relative h-36 overflow-hidden"
+            style={{ background: 'linear-gradient(135deg, #5E6A48 0%, #7F8B66 55%, #A3AD8A 100%)' }}
+          >
+            <span className="absolute -right-3 -bottom-10 text-[150px] font-bold leading-none text-white/15 select-none">
+              21
             </span>
+            <span className="absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/10" />
+            <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 bg-white/95 text-primary-dark rounded-full px-3 py-1 text-xs font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+              {store.joined ? 'Ты участвуешь' : 'Набор открыт'}
+            </span>
+            <div className="absolute left-4 bottom-3.5 text-white">
+              <p className="text-[11px] uppercase tracking-wider opacity-85">
+                {store.joined ? `День ${store.day} из ${TOTAL_DAYS}` : 'Старт 15 января'}
+              </p>
+              <p className="text-[22px] font-bold leading-tight mt-0.5">21 день</p>
+            </div>
+          </div>
+
+          <div className="p-4">
+            <h2 className="text-lg font-bold leading-tight text-text-primary">
+              21 день после праздников
+            </h2>
+            {store.joined ? (
+              <>
+                <div className="h-1.5 bg-gray-100 rounded-full mt-3 overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full"
+                    style={{ width: `${Math.round((closed / TOTAL_DAYS) * 100)}%` }}
+                  />
+                </div>
+                <p className="text-xs text-text-secondary mt-1.5">
+                  Закрыто дней: {closed} из {TOTAL_DAYS}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-text-secondary mt-1 leading-relaxed">
+                  Тренировка, меню и чек-лист на каждый день.
+                </p>
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {['Дома', '15–25 минут', 'Чат с Еленой'].map((c) => (
+                    <span
+                      key={c}
+                      className="text-xs text-primary-dark bg-primary/10 rounded-full px-2.5 py-1"
+                    >
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="flex items-center justify-between gap-3 mt-4">
+              <span className="text-lg font-bold text-text-primary">
+                {store.joined ? '' : PRICE}
+              </span>
+              <span className="inline-flex items-center gap-1 bg-primary text-white rounded-full pl-4 pr-3 py-2 text-sm font-medium">
+                {store.joined ? 'Продолжить' : 'Подробнее'}
+                <ChevronRight className="w-4 h-4" />
+              </span>
+            </div>
           </div>
         </button>
 
