@@ -42,6 +42,12 @@ const RESULT_TINT = [
   { bg: "#FBF0D9", fg: "#A9781A" },
   { bg: "#F6E6DC", fg: "#A8623C" },
 ];
+const KIND_COLOR: Record<Kind, string> = {
+  workout: "#5E6A48",
+  stretch: "#A9781A",
+  walk: "#3F7A70",
+  rest: "#8A7FA8",
+};
 const HERO_BG =
   "linear-gradient(135deg, #5E6A48 0%, #7F8B66 55%, #A3AD8A 100%)";
 
@@ -559,7 +565,7 @@ export const CourseDetailPage = () => {
                       cy="18"
                       r="15.5"
                       fill="none"
-                      stroke="#fff"
+                      stroke={doneToday ? "#fff" : "transparent"}
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeDasharray={`${(doneToday / tasks.length) * 97.4} 97.4`}
@@ -906,7 +912,7 @@ export const CourseDetailPage = () => {
                       cy="18"
                       r="15.5"
                       fill="none"
-                      stroke="#fff"
+                      stroke={closedCount ? "#fff" : "transparent"}
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeDasharray={`${(closedCount / TOTAL_DAYS) * 97.4} 97.4`}
@@ -916,7 +922,6 @@ export const CourseDetailPage = () => {
                     <span className="text-lg font-bold">
                       {Math.round((closedCount / TOTAL_DAYS) * 100)}%
                     </span>
-                    <span className="text-[9px] opacity-85 mt-0.5">пройдено</span>
                   </div>
                 </div>
               </div>
@@ -949,7 +954,8 @@ export const CourseDetailPage = () => {
                           const closed = dayClosed(d);
                           const missed = !closed && d < store.day;
                           const today = !closed && d === store.day;
-                          const K = KIND_ICON[WEEK[(d - 1) % 7].kind];
+                          const kind = WEEK[(d - 1) % 7].kind;
+                          const K = KIND_ICON[kind];
                           return (
                             <button
                               key={d}
@@ -961,7 +967,7 @@ export const CourseDetailPage = () => {
                                 setTab("day");
                               }}
                               className={clsx(
-                                "h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors",
+                                "h-12 rounded-xl flex flex-col items-center justify-center gap-1 transition-colors",
                                 closed && "bg-primary text-white",
                                 today &&
                                   "bg-white ring-2 ring-primary text-text-primary",
@@ -978,16 +984,24 @@ export const CourseDetailPage = () => {
                             >
                               <span
                                 className={clsx(
-                                  "text-[13px] leading-none",
+                                  "text-[11px] leading-none",
                                   (closed || today) && "font-bold",
                                 )}
                               >
                                 {d}
                               </span>
                               {closed ? (
-                                <Check className="w-3 h-3" strokeWidth={3} />
+                                <Check className="w-4 h-4" strokeWidth={3} />
                               ) : (
-                                <K className="w-3 h-3" strokeWidth={1.8} />
+                                <K
+                                  className="w-4 h-4"
+                                  strokeWidth={2}
+                                  style={
+                                    missed
+                                      ? undefined
+                                      : { color: KIND_COLOR[kind] }
+                                  }
+                                />
                               )}
                             </button>
                           );
@@ -999,16 +1013,36 @@ export const CourseDetailPage = () => {
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3.5 pt-3 border-t border-gray-100 text-[11px] text-text-secondary">
                 <span className="flex items-center gap-1">
-                  <Dumbbell className="w-3 h-3" /> тренировка
+                  <Dumbbell
+                    className="w-3.5 h-3.5"
+                    strokeWidth={2}
+                    style={{ color: KIND_COLOR.workout }}
+                  />{" "}
+                  тренировка
                 </span>
                 <span className="flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> растяжка
+                  <Sparkles
+                    className="w-3.5 h-3.5"
+                    strokeWidth={2}
+                    style={{ color: KIND_COLOR.stretch }}
+                  />{" "}
+                  растяжка
                 </span>
                 <span className="flex items-center gap-1">
-                  <Footprints className="w-3 h-3" /> прогулка
+                  <Footprints
+                    className="w-3.5 h-3.5"
+                    strokeWidth={2}
+                    style={{ color: KIND_COLOR.walk }}
+                  />{" "}
+                  прогулка
                 </span>
                 <span className="flex items-center gap-1">
-                  <Moon className="w-3 h-3" /> отдых
+                  <Moon
+                    className="w-3.5 h-3.5"
+                    strokeWidth={2}
+                    style={{ color: KIND_COLOR.rest }}
+                  />{" "}
+                  отдых
                 </span>
               </div>
             </Card>
@@ -1056,7 +1090,7 @@ export const CourseDetailPage = () => {
                       cy="18"
                       r="15.5"
                       fill="none"
-                      stroke="#fff"
+                      stroke={closedCount ? "#fff" : "transparent"}
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeDasharray={`${(closedCount / TOTAL_DAYS) * 97.4} 97.4`}
@@ -1065,7 +1099,7 @@ export const CourseDetailPage = () => {
                   <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
                     <span className="text-lg font-bold">{closedCount}</span>
                     <span className="text-[9px] opacity-85 mt-0.5">
-                      из {TOTAL_DAYS} дней
+                      из {TOTAL_DAYS}
                     </span>
                   </div>
                 </div>
