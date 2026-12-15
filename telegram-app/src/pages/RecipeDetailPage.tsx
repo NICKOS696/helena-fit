@@ -1,3 +1,4 @@
+import { NewYearGarland } from '@/components/NewYearGarland'
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -128,6 +129,18 @@ export const RecipeDetailPage = () => {
           />
         ) : (
           <div className="w-full h-28 bg-gray-100" />
+        )}
+        {/* Новогодняя гирлянда по верху фото: две секции, чтобы огоньки были
+            того же размера, что и на карточках в сборнике */}
+        {recipe.isNewYear && (
+          <div className="pointer-events-none absolute top-0 inset-x-0 flex">
+            <div className="relative w-1/2 h-16">
+              <NewYearGarland />
+            </div>
+            <div className="relative w-1/2 h-16">
+              <NewYearGarland />
+            </div>
+          </div>
         )}
         {/* В Telegram «назад» — нативная кнопка; в браузере — эта */}
         <HeaderBack
