@@ -883,13 +883,12 @@ export const CourseDetailPage = () => {
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                     Идёт день {store.day} из {TOTAL_DAYS}
                   </span>
-                  <h2 className="text-[24px] font-bold leading-tight mt-3">
+                  <h2 className="text-[22px] font-bold leading-tight mt-2.5">
                     Мой путь
                   </h2>
-                  <p className="text-sm opacity-95 mt-1">
-                    {missedCount > 0
-                      ? "Пропущенные дни можно догнать"
-                      : "Идёшь без пропусков — так держать"}
+                  <p className="text-xs opacity-95 mt-1.5">
+                    Закрыто дней: {closedCount} · тренировок: {workoutsDone}
+                    {missedCount > 0 && ` · пропущено: ${missedCount}`}
                   </p>
                 </div>
                 <div className="relative w-[68px] h-[68px] shrink-0">
@@ -921,116 +920,100 @@ export const CourseDetailPage = () => {
                   </div>
                 </div>
               </div>
-              <div className="relative grid grid-cols-3 gap-2 mt-4">
-                {[
-                  { v: closedCount, l: "дней закрыто" },
-                  { v: workoutsDone, l: "тренировок" },
-                  { v: missedCount, l: "пропущено" },
-                ].map((x) => (
-                  <div key={x.l} className="rounded-xl bg-white/15 px-3 py-2">
-                    <p className="text-lg font-bold leading-none">{x.v}</p>
-                    <p className="text-[11px] opacity-90 mt-1">{x.l}</p>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            {WEEK_THEME.map((theme, wi) => {
-              const days = Array.from({ length: 7 }, (_, k) => wi * 7 + k + 1);
-              const n = days.filter(dayClosed).length;
-              return (
-                <Card key={theme}>
-                  <div className="flex items-baseline justify-between gap-3 mb-3">
-                    <h3 className="text-base font-bold text-text-primary">
-                      Неделя {wi + 1}
-                      <span className="font-normal text-text-secondary">
-                        {" "}
-                        · {theme}
-                      </span>
-                    </h3>
-                    <span className="text-xs text-text-secondary shrink-0">
-                      {n} из 7
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1.5">
-                    {days.map((d) => {
-                      const closed = dayClosed(d);
-                      const missed = !closed && d < store.day;
-                      const today = !closed && d === store.day;
-                      const K = KIND_ICON[WEEK[(d - 1) % 7].kind];
-                      return (
-                        <button
-                          key={d}
-                          onClick={() => {
-                            haptic.selection();
-                            setOpenDay(d);
-                            setShowWorkout(false);
-                            setShowMeasure(false);
-                            setTab("day");
-                          }}
-                          className={clsx(
-                            "h-[58px] rounded-xl flex flex-col items-center justify-center gap-1 transition-colors",
-                            closed && "bg-primary text-white",
-                            today &&
-                              "bg-white ring-2 ring-primary text-text-primary",
-                            !closed &&
-                              !missed &&
-                              !today &&
-                              "bg-background text-text-secondary",
-                          )}
-                          style={
-                            missed
-                              ? { background: "#F6E6DC", color: "#A8623C" }
-                              : undefined
-                          }
-                        >
-                          <span
-                            className={clsx(
-                              "text-[13px] leading-none",
-                              (closed || today) && "font-bold",
-                            )}
-                          >
-                            {d}
+            <Card>
+              <div className="space-y-3.5">
+                {WEEK_THEME.map((theme, wi) => {
+                  const days = Array.from(
+                    { length: 7 },
+                    (_, k) => wi * 7 + k + 1,
+                  );
+                  const n = days.filter(dayClosed).length;
+                  return (
+                    <div key={theme}>
+                      <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                        <p className="text-[13px] font-semibold text-text-primary">
+                          Неделя {wi + 1}
+                          <span className="font-normal text-text-secondary">
+                            {" "}
+                            · {theme}
                           </span>
-                          {closed ? (
-                            <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                          ) : (
-                            <K className="w-3.5 h-3.5" strokeWidth={1.8} />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Card>
-              );
-            })}
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs text-text-secondary">
-              <span className="flex items-center gap-1.5">
-                <i className="w-2.5 h-2.5 rounded-full bg-primary" /> закрыт
-              </span>
-              <span className="flex items-center gap-1.5">
-                <i
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{ background: "#E3B79E" }}
-                />{" "}
-                пропущен
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Dumbbell className="w-3.5 h-3.5" /> тренировка
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> растяжка
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Footprints className="w-3.5 h-3.5" /> прогулка
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Moon className="w-3.5 h-3.5" /> отдых
-              </span>
-            </div>
+                        </p>
+                        <span className="text-[11px] text-text-secondary shrink-0">
+                          {n} из 7
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1.5">
+                        {days.map((d) => {
+                          const closed = dayClosed(d);
+                          const missed = !closed && d < store.day;
+                          const today = !closed && d === store.day;
+                          const K = KIND_ICON[WEEK[(d - 1) % 7].kind];
+                          return (
+                            <button
+                              key={d}
+                              onClick={() => {
+                                haptic.selection();
+                                setOpenDay(d);
+                                setShowWorkout(false);
+                                setShowMeasure(false);
+                                setTab("day");
+                              }}
+                              className={clsx(
+                                "h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors",
+                                closed && "bg-primary text-white",
+                                today &&
+                                  "bg-white ring-2 ring-primary text-text-primary",
+                                !closed &&
+                                  !missed &&
+                                  !today &&
+                                  "bg-background text-text-secondary",
+                              )}
+                              style={
+                                missed
+                                  ? { background: "#F6E6DC", color: "#A8623C" }
+                                  : undefined
+                              }
+                            >
+                              <span
+                                className={clsx(
+                                  "text-[13px] leading-none",
+                                  (closed || today) && "font-bold",
+                                )}
+                              >
+                                {d}
+                              </span>
+                              {closed ? (
+                                <Check className="w-3 h-3" strokeWidth={3} />
+                              ) : (
+                                <K className="w-3 h-3" strokeWidth={1.8} />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3.5 pt-3 border-t border-gray-100 text-[11px] text-text-secondary">
+                <span className="flex items-center gap-1">
+                  <Dumbbell className="w-3 h-3" /> тренировка
+                </span>
+                <span className="flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> растяжка
+                </span>
+                <span className="flex items-center gap-1">
+                  <Footprints className="w-3 h-3" /> прогулка
+                </span>
+                <span className="flex items-center gap-1">
+                  <Moon className="w-3 h-3" /> отдых
+                </span>
+              </div>
+            </Card>
             <p className="text-xs text-text-secondary px-1">
-              Нажми на любой день, чтобы открыть его.
+              Нажми на день, чтобы открыть его. Пропущенные дни можно догнать.
             </p>
           </>
         )}
