@@ -153,3 +153,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .garland-color, .garland-twinkle { animation: none; }
 }
+
+/* Место под полосу прокрутки зарезервировано всегда: иначе при переходе с
+   длинной страницы на короткую (например, «Курсы») всё, включая нижнее меню,
+   сдвигается на ширину полосы. */
+html {
+  scrollbar-gutter: stable;
+}
