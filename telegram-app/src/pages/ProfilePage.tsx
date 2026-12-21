@@ -7,7 +7,7 @@ import { usersApi } from '@/lib/api'
 import { hasNativeBack } from '@/components/HeaderBack'
 import { tg } from '@/lib/telegram'
 import { CalorieCalculator } from '@/components/CalorieCalculator'
-import { User, Dumbbell, UtensilsCrossed, Receipt, MessageCircle, ChevronRight, Calculator, ArrowLeft } from 'lucide-react'
+import { User, Dumbbell, UtensilsCrossed, Receipt, ChevronRight, Calculator, ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // Строка-переход на отдельный экран профиля
@@ -301,16 +301,12 @@ export const ProfilePage = () => {
             window.open(url, '_blank')
           }
         }}
-        className="w-full flex items-center gap-3 bg-white rounded-[20px] shadow-card px-4 py-3.5 text-left active:scale-[0.99] transition-transform"
+        className="w-full pt-3 pb-1 text-center text-[13.5px] text-text-secondary"
       >
-        <MessageCircle className="w-[20px] h-[20px] text-[#5A6447] shrink-0" strokeWidth={1.9} />
-        <span className="flex-1 min-w-0">
-          <span className="block font-bold text-text-primary">Техподдержка</span>
-          <span className="block text-[13px] text-text-secondary">
-            Если что-то не открывается или не прошла оплата
-          </span>
+        Что-то не работает?{' '}
+        <span className="font-medium text-[#5A6447] underline underline-offset-[3px] decoration-[#C9CFB8]">
+          Написать в поддержку
         </span>
-        <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
       </button>
         </>
       )}
