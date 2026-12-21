@@ -260,6 +260,9 @@ export const ProgressPage = () => {
   const [angle, setAngle] = useState<Angle>('FRONT')
   // Блок «Фото» свёрнут, пока его не откроют: снимки не видны сразу и не грузятся зря
   const [photosOpen, setPhotosOpen] = useState(false)
+  // Даты фото можно выбрать отдельно; пусто — берём ближайшие к датам замеров
+  const [photoCmpA, setPhotoCmpA] = useState('')
+  const [photoCmpB, setPhotoCmpB] = useState('')
   // Выбранные (ещё не загруженные) фото по ракурсам — грузим по кнопке «Сохранить»
   const [pendingPhotos, setPendingPhotos] = useState<
     Partial<Record<Angle, { file: File; url: string }>>
@@ -591,9 +594,12 @@ export const ProgressPage = () => {
     )[0]
   }
   const twoMeas = measurements.length >= 2
-  const cmpDayB = (twoMeas && nearestPhotoDay(mB)) || photoDays[0]
-  let cmpDayA = (twoMeas && nearestPhotoDay(mA)) || photoDays[photoDays.length - 1]
-  if (cmpDayA?.day === cmpDayB?.day) cmpDayA = undefined
+  const pickedA = photoDays.find((d) => d.day === photoCmpA)
+  const pickedB = photoDays.find((d) => d.day === photoCmpB)
+  const cmpDayB = pickedB || (twoMeas && nearestPhotoDay(mB)) || photoDays[0]
+  let cmpDayA = pickedA || (twoMeas && nearestPhotoDay(mA)) || photoDays[photoDays.length - 1]
+  // одна и та же дата с обеих сторон сама собой не ставится — только если выбрали нарочно
+  if (!pickedA && cmpDayA?.day === cmpDayB?.day) cmpDayA = undefined
   const weightDiff =
     twoMeas && mA?.weight != null && mB?.weight != null
       ? Math.round((mB.weight - mA.weight) * 10) / 10
@@ -786,7 +792,7 @@ export const ProgressPage = () => {
                   <span className="block font-bold text-text-primary">Фото</span>
                   {!photosOpen && (
                     <span className="block text-[13px] text-text-secondary">
-                      было и стало, четыре ракурса
+                      было и стало, любые две даты
                     </span>
                   )}
                 </span>
@@ -818,10 +824,10 @@ export const ProgressPage = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 {(
                   [
-                    ['было', photoA, cmpDayA],
-                    ['стало', photoB, cmpDayB],
+                    ['было', photoA, cmpDayA, setPhotoCmpA],
+                    ['стало', photoB, cmpDayB, setPhotoCmpB],
                   ] as const
-                ).map(([label, ph, day]) => (
+                ).map(([label, ph, day, setDay]) => (
                   <div key={label} className="min-w-0">
                     <div className={frame} onClick={ph ? openPair : undefined}>
                       {ph ? (
@@ -841,10 +847,27 @@ export const ProgressPage = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-[12px] text-text-secondary leading-tight mt-2 px-1">{label}</p>
-                    <p className="text-[15px] font-semibold text-text-primary px-1">
-                      {day ? fmtLong(day.date) : '—'}
-                    </p>
+                    {/* подпись — она же выбор даты фотоотчёта */}
+                    <label className="relative block mt-2 px-1">
+                      <span className="block text-[12px] text-text-secondary leading-tight">{label}</span>
+                      <span className="flex items-center justify-between gap-1 text-[15px] font-semibold text-text-primary">
+                        <span className="truncate">{day ? fmtLong(day.date) : 'выбрать дату'}</span>
+                        <ChevronDown className="w-[18px] h-[18px] text-text-secondary shrink-0" />
+                      </span>
+                      <select
+                        aria-label={`Фото ${label}`}
+                        value={day?.day || ''}
+                        onChange={(e) => setDay(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 text-base"
+                      >
+                        {!day && <option value="">выбрать дату</option>}
+                        {[...photoDays].reverse().map((d) => (
+                          <option key={d.day} value={d.day}>
+                            {fmtDate(d.date)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 ))}
               </div>
