@@ -745,7 +745,7 @@ export const RecipeCollectionPage = () => {
           // z-[60] — выше нижней навигации (z-50), иначе она перекрывает низ списка.
           // Экран не скроллится сам (overflow-hidden), шапка фиксирована (flex-none),
           // прокручивается ТОЛЬКО список ниже. Короткий список не «пружинит».
-          <div className="fixed inset-0 z-[60] bg-white flex flex-col overflow-hidden">
+          <div data-no-swipe-back className="fixed inset-0 z-[60] bg-white flex flex-col overflow-hidden">
             {/* Шапка */}
             <div
               className="flex-none bg-white border-b border-gray-200"

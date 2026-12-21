@@ -545,7 +545,7 @@ export const CabinetPage = () => {
 
       {/* Шторка дня. Закрывается только кнопкой, чтобы не терять случайным касанием */}
       {sheet && sheetDate && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center">
+        <div data-no-swipe-back className="fixed inset-0 z-[70] flex items-end justify-center">
           <div className="absolute inset-0 bg-black/50" />
           <div
             className="relative w-full max-w-md bg-white rounded-t-2xl p-5 space-y-3"

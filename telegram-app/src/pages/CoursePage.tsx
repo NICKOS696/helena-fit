@@ -1398,7 +1398,7 @@ export const CourseDetailPage = () => {
 
       {/* Полноэкранное сравнение фото: щипок — зум, как в «Моём прогрессе» */}
       {zoomOpen && (
-        <div className="fixed inset-0 z-[80] bg-black flex flex-col">
+        <div data-no-swipe-back className="fixed inset-0 z-[80] bg-black flex flex-col">
           <div
             className="flex items-center justify-between px-4 pb-2"
             style={{ paddingTop: "calc(0.75rem + var(--app-safe-top, 0px))" }}

@@ -1,7 +1,9 @@
 import { Outlet } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
+import { useSwipeBack } from '@/hooks/useSwipeBack'
 
 export const Layout = () => {
+  useSwipeBack()
   return (
     <div
       className="min-h-screen bg-background"

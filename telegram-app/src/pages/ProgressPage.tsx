@@ -1243,7 +1243,7 @@ export const ProgressPage = () => {
 
       {/* Полноэкранный просмотр фото / пары «было-стало» (щипок — зум) */}
       {fullscreen && (
-        <div className="fixed inset-0 z-[80] bg-black flex flex-col">
+        <div data-no-swipe-back className="fixed inset-0 z-[80] bg-black flex flex-col">
           <div
             className="flex items-center justify-between px-4 pb-2"
             style={{ paddingTop: 'calc(0.75rem + var(--app-safe-top, 0px))' }}

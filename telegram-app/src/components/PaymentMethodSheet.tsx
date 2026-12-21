@@ -58,7 +58,7 @@ export const PaymentMethodSheet = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center">
+    <div data-no-swipe-back className="fixed inset-0 z-[70] flex items-end justify-center">
       {/* затемнение */}
       <div className="absolute inset-0 bg-black/50" onClick={close} />
 
