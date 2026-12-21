@@ -646,7 +646,7 @@ export const ProgressPage = () => {
       b: photoB ? { id: photoB.id, caption: `Стало · ${fmtLong(cmpDayB.date)}` } : null,
     })
   const whiteBtn =
-    'flex-1 bg-white rounded-2xl shadow-card py-3.5 text-[15px] font-semibold text-text-primary whitespace-nowrap active:scale-[0.98] transition-transform'
+    'flex-1 bg-white rounded-xl shadow-card py-[13px] text-[15px] font-medium text-[#5A6447] whitespace-nowrap active:scale-[0.98] transition-transform'
   const frame =
     'relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F3F1EB] shadow-[inset_0_0_0_1px_#E4E0D6] flex items-center justify-center'
 
@@ -802,16 +802,16 @@ export const ProgressPage = () => {
           {photoDays.length > 0 && (
             <section className="bg-white rounded-[20px] shadow-card p-4">
               <h2 className="font-bold text-text-primary mb-3">Фото</h2>
-              <div className="flex gap-1.5 mb-3">
+              <div className="flex bg-[#F6F4EF] rounded-xl p-[3px] gap-[3px] mb-3">
                 {ANGLES.map((a) => (
                   <button
                     key={a.key}
                     onClick={() => setAngle(a.key)}
                     aria-pressed={angle === a.key}
-                    className={`flex-1 py-2 rounded-full text-[13.5px] font-semibold ${
+                    className={`flex-1 py-2 rounded-[9px] text-[13.5px] font-semibold transition-colors ${
                       angle === a.key
-                        ? 'bg-[#EDF0E4] text-primary-dark shadow-[inset_0_0_0_1.5px_#717C5A]'
-                        : 'text-text-secondary shadow-[inset_0_0_0_1px_#E4E0D6]'
+                        ? 'bg-white text-text-primary shadow-[0_1px_3px_rgba(60,50,30,.12)]'
+                        : 'text-[#7C7B73]'
                     }`}
                   >
                     {a.short}
