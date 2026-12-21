@@ -16,6 +16,14 @@ const ANGLES: { key: string; label: string; short: string }[] = [
   { key: 'BACK', label: 'Вид сзади', short: 'Сзади' },
 ]
 
+// Цвета записок-стикеров — те же, что в кабинете клиентки
+const STICKERS = [
+  { bg: '#F8EFD2', ink: '#4A4530', dim: '#9A8F62' },
+  { bg: '#E6ECD9', ink: '#3F4732', dim: '#7F8B66' },
+  { bg: '#F6E3D8', ink: '#55402F', dim: '#A8806A' },
+  { bg: '#DDEAF3', ink: '#30475A', dim: '#6E8DA6' },
+]
+
 const CARD = 'bg-white rounded-[20px] shadow-[0_1px_2px_rgba(60,50,30,.04),0_6px_20px_rgba(60,50,30,.06)]'
 const fmtLong = (d?: string) =>
   d ? new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '—'
@@ -122,9 +130,10 @@ export const ClientCardPage = () => {
   const [anketaOpen, setAnketaOpen] = useState(false)
   // окно «Изменить имя»: null — закрыто
   const [nameDraft, setNameDraft] = useState<string | null>(null)
-  const [fbOpen, setFbOpen] = useState(false)
+  // записка, открытая крупно (удобно для скриншота)
+  const [bigNote, setBigNote] = useState<{ f: any; i: number } | null>(null)
   // отдельные экраны карточки: история замеров и все фотоотчёты
-  const [sub, setSub] = useState<'' | 'history' | 'photos'>('')
+  const [sub, setSub] = useState<'' | 'history' | 'photos' | 'feedback'>('')
   const [uploadOpen, setUploadOpen] = useState(false)
   const [openDay, setOpenDay] = useState('')
   const [cmpAngle, setCmpAngle] = useState('FRONT')
@@ -320,7 +329,7 @@ export const ClientCardPage = () => {
   const pb = cmpDayB && cmpDayB.day !== cmpDayA?.day ? cmpDayB.byAngle[cmpAngle] : photoDays.length === 1 ? null : cmpDayB?.byAngle[cmpAngle]
   const frame = 'relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F3F1EB] flex items-center justify-center'
 
-  const openSub = (v: 'history' | 'photos') => {
+  const openSub = (v: 'history' | 'photos' | 'feedback') => {
     setSub(v)
     window.scrollTo(0, 0)
   }
@@ -380,6 +389,7 @@ export const ClientCardPage = () => {
             setSub('')
             setShowForm(false)
             setUploadOpen(false)
+            setBigNote(null)
           }}
           className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
         >
@@ -485,6 +495,62 @@ export const ClientCardPage = () => {
                 </div>
               )
             })}
+          </>
+        )}
+        {sub === 'feedback' && (
+          <>
+            <h1 className="text-2xl font-bold text-gray-900">Отзывы и самочувствие</h1>
+            <p className="text-[13px] text-gray-500">
+              Нажмите на записку, чтобы открыть её крупно, без имени клиентки. Так удобно делать скриншот.
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2 px-0.5">
+              {(client.feedback || []).map((f: any, i: number) => {
+                const tone = STICKERS[i % STICKERS.length]
+                return (
+                  <button
+                    key={f.id}
+                    onClick={() => setBigNote({ f, i })}
+                    className="relative text-left rounded-[6px] px-3.5 pt-5 pb-5 min-h-[150px] shadow-[0_8px_18px_rgba(60,50,30,.10)]"
+                    style={{ background: tone.bg, transform: `rotate(${i % 2 ? 1.2 : -1.2}deg)` }}
+                  >
+                    <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-4 bg-white/70 shadow-sm" />
+                    <span className="block text-[11px] font-semibold uppercase tracking-wide mb-1.5" style={{ color: tone.dim }}>
+                      {fmtLong(f.createdAt)}
+                    </span>
+                    <span className="block text-[14px] leading-snug whitespace-pre-line break-words" style={{ color: tone.ink }}>
+                      {f.text}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {bigNote && (
+              <div
+                onClick={() => setBigNote(null)}
+                className="fixed inset-0 z-[90] bg-[#F3F1EB] flex flex-col items-center justify-center p-7"
+              >
+                <div
+                  className="relative w-full max-w-sm rounded-[8px] px-6 pt-9 pb-8 shadow-[0_14px_30px_rgba(60,50,30,.14)] rotate-[-1.2deg]"
+                  style={{ background: STICKERS[bigNote.i % STICKERS.length].bg }}
+                >
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-6 bg-white/70 shadow-sm rotate-[2deg]" />
+                  <p
+                    className="text-[12px] font-semibold uppercase tracking-wide mb-2.5"
+                    style={{ color: STICKERS[bigNote.i % STICKERS.length].dim }}
+                  >
+                    {fmtLong(bigNote.f.createdAt)}
+                  </p>
+                  <p
+                    className="text-[18px] leading-snug whitespace-pre-line break-words"
+                    style={{ color: STICKERS[bigNote.i % STICKERS.length].ink }}
+                  >
+                    {bigNote.f.text}
+                  </p>
+                </div>
+                <p className="mt-7 text-[13px] font-semibold tracking-[0.14em] uppercase text-[#8B897F]">Helena Fit</p>
+                <p className="absolute bottom-5 text-[12px] text-[#B3B1A8]">нажмите, чтобы закрыть</p>
+              </div>
+            )}
           </>
         )}
         {sub === 'photos' && (
@@ -879,23 +945,21 @@ export const ClientCardPage = () => {
       </Fold>
 
 
-      {/* Отзывы и самочувствие */}
+      {/* Отзывы и самочувствие: записки, как у клиентки */}
       {(client.feedback?.length || 0) > 0 && (
-        <Fold
-          title="Отзывы и самочувствие"
-          count={client.feedback.length}
-          open={fbOpen}
-          onToggle={() => setFbOpen((v) => !v)}
-        >
-          <div className="divide-y divide-[#EFECE4]">
-            {client.feedback.map((f: any) => (
-              <div key={f.id} className="py-2.5">
-                <p className="text-[12.5px] font-semibold text-primary-dark">{fmtFull(f.createdAt)}</p>
-                <p className="text-[15px] text-gray-900 whitespace-pre-line break-words">{f.text}</p>
-              </div>
-            ))}
-          </div>
-        </Fold>
+        <button onClick={() => openSub('feedback')} className={`${CARD} w-full flex items-center gap-3.5 px-4 py-3.5 text-left`}>
+          <span className="relative w-[46px] h-[40px] shrink-0">
+            <span className="absolute left-0 top-1.5 w-[34px] h-[34px] rounded-[5px] bg-[#E6ECD9] rotate-[-9deg] shadow-[0_3px_8px_rgba(60,50,30,.10)]" />
+            <span className="absolute left-[11px] top-0.5 w-[34px] h-[34px] rounded-[5px] bg-[#F8EFD2] rotate-[7deg] shadow-[0_3px_8px_rgba(60,50,30,.12)]" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-bold text-gray-900">Отзывы и самочувствие</span>
+            <span className="block text-[13px] text-gray-500">
+              Записок от клиентки: {client.feedback.length}
+            </span>
+          </span>
+          <ChevronDown className="w-[18px] h-[18px] text-[#B9B6AC] -rotate-90 shrink-0" />
+        </button>
       )}
 
       {/* ===== Замеры: сравнение двух дат, как в кабинете клиентки ===== */}
