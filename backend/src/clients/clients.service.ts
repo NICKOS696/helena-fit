@@ -142,8 +142,16 @@ export class ClientsService {
           orderBy: { date: 'desc' },
           take: 1,
         },
+        // последние фото: по ним видно дату последнего фотоотчёта и сколько в нём ракурсов
+        photos: {
+          orderBy: { date: 'desc' },
+          take: 8,
+          select: { date: true, angle: true },
+        },
       },
     });
+    // день по Ташкенту (UTC+5)
+    const dayOf = (d: Date) => new Date(d.getTime() + 5 * 3600 * 1000).toISOString().slice(0, 10);
     return clients.map((c) => ({
       id: c.id,
       status: c.status,
@@ -153,6 +161,17 @@ export class ClientsService {
       fullName: (c.questionnaire as any)?.fullName || null,
       user: c.user,
       lastMeasurement: c.measurements[0] || null,
+      lastPhoto: c.photos[0]
+        ? {
+            date: c.photos[0].date,
+            // сколько разных ракурсов снято в день последнего фотоотчёта (из 4)
+            count: new Set(
+              c.photos
+                .filter((p) => dayOf(p.date) === dayOf(c.photos[0].date))
+                .map((p) => p.angle),
+            ).size,
+          }
+        : null,
     }));
   }
 

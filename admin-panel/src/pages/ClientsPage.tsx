@@ -30,6 +30,33 @@ const ST_PILL: Record<string, [string, string]> = {
   gift: ['заморозка', 'bg-[#E2EEF6] text-[#2F6088]'],
 }
 
+// Отчёты клиентки: когда были последние замеры и фото и не прошёл ли срок.
+// Срок — месяц с прошлого раза (как в напоминаниях бота).
+const dShort = (iso: string) =>
+  new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
+const monthPassed = (iso: string) => {
+  const due = new Date(iso)
+  due.setMonth(due.getMonth() + 1)
+  return Date.now() >= due.getTime()
+}
+const reportInfo = (r: any) => {
+  const m = r?.lastMeasurement
+  const ph = r?.lastPhoto
+  const meas = !m
+    ? { text: 'замеров нет', late: true }
+    : monthPassed(m.date)
+      ? { text: `замеры ${dShort(m.date)} · просрочены`, late: true }
+      : { text: `замеры ${dShort(m.date)}`, late: false }
+  const photo = !ph
+    ? { text: 'фото нет', late: true }
+    : monthPassed(ph.date)
+      ? { text: `фото ${dShort(ph.date)} · просрочены`, late: true }
+      : ph.count < 4
+        ? { text: `фото ${dShort(ph.date)} · ${ph.count} из 4`, late: true }
+        : { text: `фото ${dShort(ph.date)}`, late: false }
+  return { meas, photo, late: meas.late || photo.late }
+}
+
 const Avatar = ({ name, grey }: { name: string; grey?: boolean }) => (
   <span
     className={clsx(
@@ -53,6 +80,7 @@ export const ClientsPage = () => {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [showArchive, setShowArchive] = useState(false)
+  const [onlyLate, setOnlyLate] = useState(false)
   const [pay, setPay] = useState<any>(null)
   const [mark, setMark] = useState<{ c: any; s: Session } | null>(null)
 
@@ -254,6 +282,10 @@ export const ClientsPage = () => {
     return a.left - b.left
   })
   const renew = sorted.filter((c) => c.hasPass && c.left <= 2)
+  // Отчёты: данные из списка клиентов, сопоставляем по id
+  const reports = new Map(all.map((r) => [r.id, reportInfo(r)]))
+  const lateCount = sorted.filter((c) => reports.get(c.id)?.late).length
+  const shown = onlyLate ? sorted.filter((c) => reports.get(c.id)?.late) : sorted
   const users: any[] = (usersData?.data || []).filter((u: any) => !clientUserIds.has(u.id)).slice(0, 40)
   const userName = (u: any) =>
     [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || (u.username ? `@${u.username}` : `ID ${u.telegramId}`)
@@ -368,13 +400,39 @@ export const ClientsPage = () => {
 
       {tab === 'cl' ? (
         <>
+          {lateCount > 0 && (
+            <div className="flex gap-2">
+              {(
+                [
+                  [false, 'Все'],
+                  [true, `Просрочили отчёт · ${lateCount}`],
+                ] as const
+              ).map(([v, t]) => (
+                <button
+                  key={t}
+                  onClick={() => setOnlyLate(v)}
+                  aria-pressed={onlyLate === v}
+                  className={clsx(
+                    'px-3.5 py-2 rounded-full text-[13.5px] font-semibold',
+                    onlyLate === v
+                      ? v
+                        ? 'bg-[#F8E5DF] text-[#B24E38] shadow-[inset_0_0_0_1.5px_#B24E38]'
+                        : 'bg-[#EDF0E4] text-primary-dark shadow-[inset_0_0_0_1.5px_#717C5A]'
+                      : 'bg-white text-gray-500 shadow-[inset_0_0_0_1px_#E4E0D6]',
+                  )}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
           <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
             {sorted.length === 0 && (
               <p className="p-4 text-sm text-gray-500">
                 Клиенток пока нет. Откройте «Пользователи» и нажмите «В клиентки».
               </p>
             )}
-            {sorted.map((c) => (
+            {shown.map((c) => (
               <button
                 key={c.id}
                 onClick={() => navigate(`/clients/${c.id}`)}
@@ -390,6 +448,17 @@ export const ClientsPage = () => {
                         ? `${fmtDays(c.days)} · до ${fmtShort(c.end)}`
                         : `последняя была ${fmtShort(c.end)}`}
                   </span>
+                  {reports.get(c.id) && (
+                    <span className="block text-[12.5px] leading-snug mt-0.5">
+                      <span className={reports.get(c.id)!.meas.late ? 'text-[#B24E38]' : 'text-gray-500'}>
+                        {reports.get(c.id)!.meas.text}
+                      </span>
+                      <span className="text-[#C9C6BB]"> · </span>
+                      <span className={reports.get(c.id)!.photo.late ? 'text-[#B24E38]' : 'text-gray-500'}>
+                        {reports.get(c.id)!.photo.text}
+                      </span>
+                    </span>
+                  )}
                 </span>
                 {c.hasPass && (
                   <span className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
