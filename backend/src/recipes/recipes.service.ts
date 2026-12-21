@@ -30,7 +30,8 @@ export class RecipesService {
         discountEndDate: true,
         isInDevelopment: true,
         _count: {
-          select: { recipes: true },
+          // скрытые рецепты в счётчик не идут
+          select: { recipes: { where: { isHidden: false } } },
         },
       },
     });
@@ -78,11 +79,16 @@ export class RecipesService {
     category?: string,
     telegramId?: string,
   ) {
+    // Скрытые рецепты (ещё на проверке) видят только доверенные Telegram ID
+    const showHidden = this.isPreviewer(telegramId);
     const collection = await this.prisma.recipeCollection.findUnique({
       where: { id },
       include: {
         recipes: {
-          where: category ? { category: category as any } : {},
+          where: {
+            ...(category ? { category: category as any } : {}),
+            ...(showHidden ? {} : { isHidden: false }),
+          },
           orderBy: { order: "asc" },
         },
       },
@@ -198,7 +204,8 @@ export class RecipesService {
       where: { id: recipeId, collectionId },
     });
 
-    if (!recipe) {
+    // Скрытый рецепт для всех, кроме доверенных, не существует
+    if (!recipe || (recipe.isHidden && !this.isPreviewer(telegramId))) {
       throw new ForbiddenException("Recipe not found");
     }
 

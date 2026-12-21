@@ -87,6 +87,7 @@ export const RecipeCollectionEditPage = () => {
     cookingTime: '',
     isFree: false,
     isNewYear: false,
+    isHidden: false,
     instructions: '',
     benefits: '',
     caloriesPer100g: '',
@@ -186,6 +187,7 @@ export const RecipeCollectionEditPage = () => {
       cookingTime: '',
       isFree: false,
       isNewYear: false,
+      isHidden: false,
       instructions: '',
       benefits: '',
       caloriesPer100g: '',
@@ -213,6 +215,7 @@ export const RecipeCollectionEditPage = () => {
         cookingTime: recipe.cookingTime?.toString() || '',
         isFree: !!recipe.isFree,
         isNewYear: !!recipe.isNewYear,
+        isHidden: !!recipe.isHidden,
         instructions: recipe.instructions || '',
         benefits: recipe.benefits || '',
         caloriesPer100g: recipe.caloriesPer100g?.toString() || '',
@@ -287,6 +290,7 @@ export const RecipeCollectionEditPage = () => {
       benefits: recipeForm.benefits || null,
       isFree: recipeForm.isFree,
       isNewYear: recipeForm.isNewYear,
+      isHidden: recipeForm.isHidden,
       caloriesPer100g: recipeForm.caloriesPer100g ? parseFloat(recipeForm.caloriesPer100g) : null,
       proteinPer100g: recipeForm.proteinPer100g ? parseFloat(recipeForm.proteinPer100g) : null,
       fatPer100g: recipeForm.fatPer100g ? parseFloat(recipeForm.fatPer100g) : null,
@@ -411,6 +415,11 @@ export const RecipeCollectionEditPage = () => {
                     <h3 className="font-bold mb-1">
                       {recipe.isNewYear && <span title="Новогодний">🎄 </span>}
                       {recipe.title}
+                      {recipe.isHidden && (
+                        <span className="ml-2 align-middle text-xs font-medium text-amber-800 bg-amber-100 rounded px-1.5 py-0.5">
+                          скрыт
+                        </span>
+                      )}
                       {recipe.isFree && (
                         <span className="ml-2 align-middle text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
                           бесплатный
@@ -527,6 +536,20 @@ export const RecipeCollectionEditPage = () => {
               </div>
 
               <div className="rounded-lg border border-gray-200 p-3 space-y-2.5">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={recipeForm.isHidden}
+                    onChange={(e) => setRecipeForm({ ...recipeForm, isHidden: e.target.checked })}
+                    className="mt-0.5 w-5 h-5 accent-primary"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-800">Скрытый рецепт</span>
+                    <span className="block text-gray-500">
+                      В боте его видят только Николай и Елена. Снимите галочку, когда проверите
+                    </span>
+                  </span>
+                </label>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"

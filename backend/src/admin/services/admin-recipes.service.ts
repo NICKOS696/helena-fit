@@ -37,6 +37,7 @@ export interface CreateRecipeDto {
   order?: number;
   isFree?: boolean;
   isNewYear?: boolean;
+  isHidden?: boolean;
 }
 
 @Injectable()

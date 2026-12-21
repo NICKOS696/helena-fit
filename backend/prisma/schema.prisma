@@ -184,6 +184,8 @@ model Recipe {
   isFree        Boolean  @default(false)
   // Новогодний рецепт: ёлочка на карточке и отдельный фильтр
   isNewYear     Boolean  @default(false)
+  // Скрытый рецепт: виден только владельцу и Елене (предпросмотр), пока не включим
+  isHidden      Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
