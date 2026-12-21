@@ -442,46 +442,34 @@ export const ClientsPage = () => {
         </span>
       </button>
 
-      {/* Посещения и оплаты */}
-      <div className={clsx(CARD, 'flex py-1.5 px-1')}>
-        <button
-          disabled={!lastDay}
-          onClick={() => lastDay && setView({ kind: 'day', date: lastDay })}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 disabled:opacity-40"
-        >
-          <Check className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
-          Посещения
-        </button>
-        <button
-          onClick={() => {
-            setMonthShift(0)
-            setView({ kind: 'money' })
-          }}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 border-l border-[#EFECE4]"
-        >
-          <CreditCard className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
-          Оплаты
-        </button>
+      {/* Посещения, оплаты и выходные — одной строкой */}
+      <div className={clsx(CARD, 'flex py-1.5 px-1 divide-x divide-[#EFECE4]')}>
+        {(
+          [
+            ['Посещения', Check, () => lastDay && setView({ kind: 'day', date: lastDay }), !lastDay],
+            [
+              'Оплаты',
+              CreditCard,
+              () => {
+                setMonthShift(0)
+                setView({ kind: 'money' })
+              },
+              false,
+            ],
+            ['Выходные', Coffee, () => setOffSheet(''), false],
+          ] as const
+        ).map(([label, Icon, onClick, disabled]) => (
+          <button
+            key={label}
+            disabled={disabled}
+            onClick={onClick}
+            className="flex-1 min-w-0 flex flex-col items-center gap-1 py-2 text-[13.5px] font-semibold text-gray-900 disabled:opacity-40"
+          >
+            <Icon className="w-[20px] h-[20px] text-primary" strokeWidth={1.9} />
+            {label}
+          </button>
+        ))}
       </div>
-
-      {/* Выходные зала */}
-      <button
-        onClick={() => setOffSheet('')}
-        className={clsx(CARD, 'w-full flex items-center gap-3 px-4 py-3.5 text-left')}
-      >
-        <Coffee className="w-5 h-5 text-primary-dark shrink-0" strokeWidth={1.9} />
-        <span className="flex-1 min-w-0">
-          <span className="block font-semibold text-gray-900">Выходные дни</span>
-          <span className="block text-[13.5px] text-gray-500 truncate">
-            {(() => {
-              const up = daysOff.filter((d) => d.date >= today)
-              if (!up.length) return 'Праздник, зал закрыт или вас нет: отметьте день у всех сразу'
-              return `Ближайший: ${fmtShort(up[0].date)}${up[0].note ? `, ${up[0].note}` : ''}${up.length > 1 ? ` · ещё ${up.length - 1}` : ''}`
-            })()}
-          </span>
-        </span>
-        <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
-      </button>
 
       {/* Пора продлить */}
       {renew.length > 0 && (
