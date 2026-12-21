@@ -16,7 +16,7 @@ const navItems = [
 ]
 
 // Тренеру (MODERATOR) доступны только эти разделы
-export const TRAINER_PATHS = ['/users', '/clients', '/analytics']
+export const TRAINER_PATHS = ['/clients']
 
 export const DashboardLayout = () => {
   const { logout, role } = useAuth()

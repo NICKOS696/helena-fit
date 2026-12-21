@@ -28,13 +28,19 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>
 }
 
-// Разделы, закрытые для тренера (MODERATOR) — редиректим на Пользователей
+// Разделы, закрытые для тренера (MODERATOR) — отправляем в его кабинет «Клиенты»
 const FullAccessRoute = ({ children }: { children: React.ReactNode }) => {
   const { role } = useAuth()
   if (role === 'MODERATOR') {
-    return <Navigate to="/users" replace />
+    return <Navigate to="/clients" replace />
   }
   return <>{children}</>
+}
+
+// Тренер сразу попадает в свой кабинет, владелец — в «Пользователей»
+const HomeRedirect = () => {
+  const { role } = useAuth()
+  return <Navigate to={role === 'MODERATOR' ? '/clients' : '/users'} replace />
 }
 
 export const AppRoutes = () => {
@@ -49,8 +55,8 @@ export const AppRoutes = () => {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/users" replace />} />
-        <Route path="users" element={<UsersPage />} />
+        <Route index element={<HomeRedirect />} />
+        <Route path="users" element={<FullAccessRoute><UsersPage /></FullAccessRoute>} />
         <Route path="clients" element={<ClientsPage />} />
         <Route path="clients/:id" element={<ClientCardPage />} />
         <Route path="workouts" element={<FullAccessRoute><WorkoutsPage /></FullAccessRoute>} />
@@ -59,7 +65,7 @@ export const AppRoutes = () => {
         <Route path="recipes/:id" element={<FullAccessRoute><RecipeCollectionEditPage /></FullAccessRoute>} />
         <Route path="news" element={<FullAccessRoute><NewsPage /></FullAccessRoute>} />
         <Route path="ingredients" element={<FullAccessRoute><IngredientsPage /></FullAccessRoute>} />
-        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="analytics" element={<FullAccessRoute><AnalyticsPage /></FullAccessRoute>} />
         <Route path="staff" element={<FullAccessRoute><StaffPage /></FullAccessRoute>} />
       </Route>
     </Routes>

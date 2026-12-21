@@ -10,7 +10,7 @@ const FIELD =
 const ROLE: Record<string, string> = {
   ADMIN: 'Владелец · полный доступ',
   SUPER_ADMIN: 'Владелец · полный доступ',
-  MODERATOR: 'Тренер · клиенты и статистика',
+  MODERATOR: 'Тренер · только кабинет «Клиенты»',
 }
 const errText = (e: any) => {
   const m = e?.response?.data?.message
@@ -192,7 +192,7 @@ export const StaffPage = () => {
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  ['MODERATOR', 'Тренер', 'клиенты, пользователи, статистика'],
+                  ['MODERATOR', 'Тренер', 'только кабинет «Клиенты»'],
                   ['ADMIN', 'Владелец', 'всё, включая контент и доступы'],
                 ] as const
               ).map(([k, t, d]) => (
