@@ -372,7 +372,7 @@ export const CabinetPage = () => {
             <h2 className="font-bold text-text-primary">Отчёты за {monthName}</h2>
             <span className="text-[13.5px] text-text-secondary">сдано {doneCount} из 2</span>
           </div>
-          <p className={clsx('flex items-center gap-1.5 text-[13.5px] font-medium mt-1', deadline.tone)}>
+          <p className={clsx('flex items-center gap-1.5 text-[13px] font-normal mt-1', deadline.tone)}>
             <CalendarClock className="w-4 h-4 shrink-0" />
             {deadline.text}
           </p>
