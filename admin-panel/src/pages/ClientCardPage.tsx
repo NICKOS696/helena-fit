@@ -515,10 +515,24 @@ export const ClientCardPage = () => {
         )}
         {sub === 'feedback' && (
           <>
-            <h1 className="text-2xl font-bold text-gray-900">Отзывы и самочувствие</h1>
-            <p className="text-[13px] text-gray-500">
-              Нажмите на записку, чтобы открыть её крупно, с именем и фото клиентки. Так удобно делать скриншот.
-            </p>
+            {/* Шапка с именем и фото: по скриншоту видно, чьи это отзывы */}
+            <div className="flex items-center gap-3">
+              {client.user?.photoUrl && (
+                <img
+                  src={client.user.photoUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={(e) => (e.currentTarget.style.display = 'none')}
+                  className="w-12 h-12 rounded-full object-cover shrink-0 shadow-[0_2px_8px_rgba(60,50,30,.15)]"
+                />
+              )}
+              <div className="min-w-0">
+                <h1 className="text-[21px] leading-tight font-bold text-gray-900 truncate">{clientName(client)}</h1>
+                <p className="text-[12px] font-semibold tracking-[0.12em] uppercase text-[#8B897F]">
+                  отзывы · клиентка Helena Fit
+                </p>
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2 px-0.5">
               {(client.feedback || []).map((f: any, i: number) => {
                 const tone = STICKERS[i % STICKERS.length]
