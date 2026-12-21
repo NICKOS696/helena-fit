@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '@/providers/AuthProvider'
-import { Users, Dumbbell, UtensilsCrossed, Newspaper, BarChart3, LogOut, Menu, X, Carrot, HeartHandshake } from 'lucide-react'
+import { Users, Dumbbell, UtensilsCrossed, Newspaper, BarChart3, KeyRound, LogOut, Menu, X, Carrot, HeartHandshake } from 'lucide-react'
 import clsx from 'clsx'
 
 const navItems = [
@@ -12,6 +12,7 @@ const navItems = [
   { path: '/news', icon: Newspaper, label: 'Новости' },
   { path: '/ingredients', icon: Carrot, label: 'Ингредиенты' },
   { path: '/analytics', icon: BarChart3, label: 'Статистика' },
+  { path: '/staff', icon: KeyRound, label: 'Доступ в панель' },
 ]
 
 // Тренеру (MODERATOR) доступны только эти разделы

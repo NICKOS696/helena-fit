@@ -213,3 +213,12 @@ export const analyticsApi = {
   deleteManualPayment: (id: string) =>
     api.delete(`/analytics/manual-payments/${id}`),
 }
+
+// Учётные записи панели (только владелец)
+export const adminStaffApi = {
+  list: () => api.get('/admin/staff'),
+  create: (data: { username: string; password: string; role: 'ADMIN' | 'MODERATOR' }) =>
+    api.post('/admin/staff', data),
+  setPassword: (id: string, password: string) => api.patch(`/admin/staff/${id}/password`, { password }),
+  setActive: (id: string, isActive: boolean) => api.patch(`/admin/staff/${id}/active`, { isActive }),
+}

@@ -12,6 +12,7 @@ import { AnalyticsPage } from '@/pages/AnalyticsPage'
 import { IngredientsPage } from '@/pages/IngredientsPage'
 import { ClientsPage } from '@/pages/ClientsPage'
 import { ClientCardPage } from '@/pages/ClientCardPage'
+import { StaffPage } from '@/pages/StaffPage'
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, isLoading } = useAuth()
@@ -59,6 +60,7 @@ export const AppRoutes = () => {
         <Route path="news" element={<FullAccessRoute><NewsPage /></FullAccessRoute>} />
         <Route path="ingredients" element={<FullAccessRoute><IngredientsPage /></FullAccessRoute>} />
         <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="staff" element={<FullAccessRoute><StaffPage /></FullAccessRoute>} />
       </Route>
     </Routes>
   )

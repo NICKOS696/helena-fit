@@ -6,6 +6,7 @@ import { AdminNewsController } from './controllers/admin-news.controller';
 import { AdminWorkoutSectionsController } from './controllers/admin-workout-sections.controller';
 import { AdminBroadcastController } from './controllers/admin-broadcast.controller';
 import { AdminIngredientsController } from './controllers/admin-ingredients.controller';
+import { AdminStaffController } from './controllers/admin-staff.controller';
 import { AdminUsersService } from './services/admin-users.service';
 import { AdminWorkoutsService } from './services/admin-workouts.service';
 import { AdminRecipesService } from './services/admin-recipes.service';
@@ -23,6 +24,7 @@ import { AdminIngredientsService } from './services/admin-ingredients.service';
     AdminWorkoutSectionsController,
     AdminBroadcastController,
     AdminIngredientsController,
+    AdminStaffController,
   ],
   providers: [
     AdminUsersService,
