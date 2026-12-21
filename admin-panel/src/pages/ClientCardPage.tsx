@@ -560,7 +560,7 @@ export const ClientCardPage = () => {
                 className="fixed inset-0 z-[90] bg-[#F3F1EB] flex flex-col items-center justify-center p-7"
               >
                 <div
-                  className="relative w-full max-w-sm rounded-[8px] px-6 pt-9 pb-8 shadow-[0_14px_30px_rgba(60,50,30,.14)] rotate-[-1.2deg]"
+                  className="relative w-full max-w-sm rounded-[8px] px-6 pt-9 pb-5 shadow-[0_14px_30px_rgba(60,50,30,.14)] rotate-[-1.2deg]"
                   style={{ background: STICKERS[bigNote.i % STICKERS.length].bg }}
                 >
                   <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-6 bg-white/70 shadow-sm rotate-[2deg]" />
@@ -576,25 +576,26 @@ export const ClientCardPage = () => {
                   >
                     {bigNote.f.text}
                   </p>
-                </div>
-                {/* подпись: кто написал — чтобы было видно, что отзыв настоящий */}
-                <div className="mt-7 flex items-center gap-3">
-                  {client.user?.photoUrl && (
-                    <img
-                      src={client.user.photoUrl}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      onError={(e) => (e.currentTarget.style.display = 'none')}
-                      className="w-11 h-11 rounded-full object-cover shadow-[0_2px_8px_rgba(60,50,30,.15)]"
-                    />
-                  )}
-                  <div>
-                    <p className="text-[16px] font-semibold text-gray-900 leading-tight">{clientName(client)}</p>
-                    <p className="text-[12px] font-semibold tracking-[0.12em] uppercase text-[#8B897F]">
-                      клиентка Helena Fit
+                  {/* подпись сбоку, как на настоящей записке: кто написал */}
+                  <div className="mt-5 flex items-center justify-end gap-2.5">
+                    <p
+                      className="text-[14px] font-semibold text-right leading-tight"
+                      style={{ color: STICKERS[bigNote.i % STICKERS.length].ink }}
+                    >
+                      — {clientName(client)}
                     </p>
+                    {client.user?.photoUrl && (
+                      <img
+                        src={client.user.photoUrl}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                        className="w-9 h-9 rounded-full object-cover shrink-0 ring-2 ring-white/70"
+                      />
+                    )}
                   </div>
                 </div>
+                <p className="mt-7 text-[13px] font-semibold tracking-[0.14em] uppercase text-[#8B897F]">Helena Fit</p>
                 <p className="absolute bottom-5 text-[12px] text-[#B3B1A8]">нажмите, чтобы закрыть</p>
               </div>
             )}
