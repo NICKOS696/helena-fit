@@ -169,7 +169,7 @@ export const ClientsPage = () => {
   const back = (
     <button
       onClick={() => setView({ kind: 'home' })}
-      className="inline-flex items-center gap-1 text-primary-dark font-semibold text-[15px]"
+      className="hidden md:inline-flex items-center gap-1 text-primary-dark font-semibold text-[15px]"
     >
       <ChevronLeft className="w-[18px] h-[18px]" />
       Назад
@@ -265,6 +265,15 @@ export const ClientsPage = () => {
       .sort((a, b) => b.p.paidAt.localeCompare(a.p.paidAt))
     const sum = rows.reduce((a, r) => a + r.p.amount, 0)
     const nav = 'w-8 h-8 rounded-full flex items-center justify-center text-white bg-white/20'
+    // Скоро оплата: у кого осталось 3 тренировки и меньше — ближайшие сверху
+    const soon = clients
+      .filter((c) => c.hasPass && c.left <= 3)
+      .map((c) => {
+        const last = [...(c.passes as any[])].sort((a, b) => b.paidAt.localeCompare(a.paidAt))[0]
+        return { c, amount: (last?.amount as number) || 0 }
+      })
+      .sort((a, b) => a.c.left - b.c.left || String(a.c.end).localeCompare(String(b.c.end)))
+    const soonSum = soon.reduce((a, r) => a + r.amount, 0)
     return (
       <div className={wrap}>
         {back}
@@ -293,6 +302,38 @@ export const ClientsPage = () => {
             </div>
           </div>
         </section>
+        {monthShift === 0 && soon.length > 0 && (
+          <section className={CARD}>
+            <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1">
+              <h2 className="font-bold text-gray-900">Скоро оплата</h2>
+              {soonSum > 0 && (
+                <span className="text-[13px] text-gray-500 whitespace-nowrap">примерно {money(soonSum)}</span>
+              )}
+            </div>
+            <div className="divide-y divide-[#EFECE4]">
+              {soon.map(({ c, amount }) => (
+                <button
+                  key={c.id}
+                  onClick={() => navigate(`/clients/${c.id}`)}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left"
+                >
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold text-gray-900 truncate">{clientName(c)}</span>
+                    <span className={clsx('block text-[13.5px]', c.left ? 'text-[#9A6A16]' : 'text-[#B24E38]')}>
+                      {c.left
+                        ? `${plural(c.left, 'осталась', 'осталось', 'осталось')} ${c.left} · до ${fmtShort(c.end)}`
+                        : 'абонемент закончился'}
+                    </span>
+                  </span>
+                  {amount > 0 && (
+                    <span className="text-[14px] text-gray-500 whitespace-nowrap tabular-nums">{money(amount)}</span>
+                  )}
+                  <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
           {rows.length === 0 && <p className="p-4 text-sm text-gray-500">Оплат за этот месяц нет</p>}
           {rows.map(({ c, p }) => (
