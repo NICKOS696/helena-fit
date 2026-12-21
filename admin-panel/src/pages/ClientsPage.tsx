@@ -418,11 +418,21 @@ export const ClientsPage = () => {
                     <i
                       key={c.id}
                       className={clsx(
-                        'not-italic w-[34px] h-[34px] rounded-full bg-white/90 text-primary-dark font-bold text-xs flex items-center justify-center ring-2 ring-[#7A8662]',
+                        'relative not-italic w-[34px] h-[34px] rounded-full overflow-hidden bg-white/90 text-primary-dark font-bold text-xs flex items-center justify-center ring-2 ring-[#7A8662]',
                         i > 0 && '-ml-2',
                       )}
                     >
                       {initials(clientName(c))}
+                      {/* фото из Telegram поверх инициалов; не загрузилось — остаются инициалы */}
+                      {c.user?.photoUrl && (
+                        <img
+                          src={c.user.photoUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          onError={(e) => (e.currentTarget.style.display = 'none')}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                      )}
                     </i>
                   ))}
                 </span>
