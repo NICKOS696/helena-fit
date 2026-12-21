@@ -16,6 +16,7 @@ import {
   Ruler,
   ChevronDown,
   Camera,
+  Maximize2,
   MessageCircleHeart,
   X,
 } from 'lucide-react'
@@ -74,7 +75,7 @@ const Fold = ({
 }) => {
   const [open, setOpen] = useState(false)
   return (
-    <Card className="!p-0 overflow-hidden">
+    <Card className="!p-0 !rounded-[20px] overflow-hidden">
       <button
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between px-4 py-3.5"
@@ -82,7 +83,7 @@ const Fold = ({
         <span className="flex items-center gap-2 min-w-0 text-left">
           <span className="shrink-0">{icon}</span>
           <span className="min-w-0">
-            <span className="block text-text-primary text-base">
+            <span className="block text-text-primary text-base font-semibold">
               {title}
               {typeof count === 'number' && count > 0 && (
                 <span className="text-text-secondary text-sm"> ({count})</span>
@@ -230,7 +231,7 @@ const QuestionnaireForm = ({ onDone }: { onDone: () => void }) => {
         </button>
       )}
       <h1 className="text-2xl font-bold text-text-primary">Анкета</h1>
-      <Card>
+      <Card className="!rounded-[20px]">
         <p className="text-sm text-text-secondary mb-4">
           Заполняется один раз — чтобы тренер знал, с чем работает. Данные видит только
           тренер 💚
@@ -245,7 +246,7 @@ const QuestionnaireForm = ({ onDone }: { onDone: () => void }) => {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Иванова Мария Сергеевна"
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base outline-none focus:border-primary/50"
+              className="w-full px-3.5 py-3 bg-[#F3F1EB] rounded-[13px] text-base text-text-primary outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
           <div>
@@ -254,7 +255,7 @@ const QuestionnaireForm = ({ onDone }: { onDone: () => void }) => {
               type="date"
               value={birthDate}
               onChange={(e) => setBirthDate(e.target.value)}
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base outline-none focus:border-primary/50"
+              className="w-full px-3.5 py-3 bg-[#F3F1EB] rounded-[13px] text-base text-text-primary outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
           <div>
@@ -266,14 +267,14 @@ const QuestionnaireForm = ({ onDone }: { onDone: () => void }) => {
               onChange={(e) => setHealth(e.target.value)}
               rows={5}
               placeholder="Хронические заболевания, травмы, ограничения по нагрузке, беременность, аллергии, принимаемые препараты — всё, что важно знать тренеру"
-              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base outline-none focus:border-primary/50"
+              className="w-full px-3.5 py-3 bg-[#F3F1EB] rounded-[13px] text-base text-text-primary outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
         </div>
         <button
           onClick={() => mut.mutate()}
           disabled={!canSubmit || mut.isPending}
-          className="w-full mt-4 bg-primary text-white py-3 rounded-xl font-medium disabled:opacity-50"
+          className="w-full mt-4 bg-primary text-white py-3.5 rounded-[14px] font-semibold disabled:opacity-50"
         >
           {mut.isPending ? 'Сохраняю…' : 'Сохранить и продолжить'}
         </button>
@@ -312,6 +313,11 @@ export const ProgressPage = () => {
 
   // Из «Кабинета» приходим сразу в нужную форму: замеры или фотоотчёт
   const location = useLocation()
+  // Форму открыли прямо из кабинета — после «Отмена» или «Сохранить» возвращаемся туда же
+  const fromCabinet = !!(location.state as any)?.open
+  const backIfFromCabinet = () => {
+    if (fromCabinet) navigate('/cabinet', { replace: true })
+  }
   useEffect(() => {
     const open = (location.state as any)?.open
     if (open === 'meas') setShowForm(true)
@@ -367,6 +373,7 @@ export const ProgressPage = () => {
       qc.invalidateQueries({ queryKey: ['client-measurements'] })
       setForm(emptyForm())
       setShowForm(false)
+      backIfFromCabinet()
     },
     onError: () => alert('Не удалось сохранить. Заполните хотя бы одно поле и попробуйте ещё раз.'),
   })
@@ -510,6 +517,7 @@ export const ProgressPage = () => {
       clearPending()
       setShowPhotoForm(false)
       setPhotoDay(null)
+      backIfFromCabinet()
     },
     onError: (e: any) => {
       qc.invalidateQueries({ queryKey: ['client-photos'] })
@@ -574,7 +582,7 @@ export const ProgressPage = () => {
   if (!isClient) {
     return (
       <div className="p-4">
-        <Card>
+        <Card className="!rounded-[20px]">
           <div className="text-center py-10 px-4">
             <Ruler className="w-12 h-12 mx-auto mb-3 text-gray-300" />
             <p className="font-bold text-text-primary mb-1">Раздел для клиентов тренера</p>
@@ -641,8 +649,6 @@ export const ProgressPage = () => {
     'flex-1 bg-white rounded-2xl shadow-card py-3.5 text-[15px] font-semibold text-text-primary whitespace-nowrap active:scale-[0.98] transition-transform'
   const frame =
     'relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F3F1EB] shadow-[inset_0_0_0_1px_#E4E0D6] flex items-center justify-center'
-  const pill =
-    'absolute bottom-2 left-1/2 -translate-x-1/2 bg-white/95 text-text-primary text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap'
 
   return (
     <div className="p-4 space-y-3 pb-8">
@@ -795,18 +801,17 @@ export const ProgressPage = () => {
           {/* Фото: один ракурс, было и стало рядом */}
           {photoDays.length > 0 && (
             <section className="bg-white rounded-[20px] shadow-card p-4">
-              <div className="flex items-baseline justify-between gap-2 mb-3">
-                <h2 className="font-bold text-text-primary">Фото</h2>
-                <span className="text-[13px] text-text-secondary">видите только вы и Елена</span>
-              </div>
-              <div className="flex bg-[#F3F1EB] rounded-xl p-1 mb-3 text-[14px] font-semibold">
+              <h2 className="font-bold text-text-primary mb-3">Фото</h2>
+              <div className="flex gap-1.5 mb-3">
                 {ANGLES.map((a) => (
                   <button
                     key={a.key}
                     onClick={() => setAngle(a.key)}
                     aria-pressed={angle === a.key}
-                    className={`flex-1 py-2 rounded-[9px] ${
-                      angle === a.key ? 'bg-white text-text-primary shadow-sm' : 'text-text-secondary'
+                    className={`flex-1 py-2 rounded-full text-[13.5px] font-semibold ${
+                      angle === a.key
+                        ? 'bg-[#EDF0E4] text-primary-dark shadow-[inset_0_0_0_1.5px_#717C5A]'
+                        : 'text-text-secondary shadow-[inset_0_0_0_1px_#E4E0D6]'
                     }`}
                   >
                     {a.short}
@@ -820,28 +825,35 @@ export const ProgressPage = () => {
                     ['стало', photoB, cmpDayB],
                   ] as const
                 ).map(([label, ph, day]) => (
-                  <div key={label} className={frame} onClick={ph ? openPair : undefined}>
-                    {ph ? (
-                      <AuthImage
-                        src={clientsApi.photoFileUrl(ph.id)}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-[13px] text-[#B3B1A8]">нет фото</span>
-                    )}
-                    {day && (
-                      <span className={pill}>
-                        {label} · {fmtLong(day.date)}
-                      </span>
-                    )}
+                  <div key={label} className="min-w-0">
+                    <div className={frame} onClick={ph ? openPair : undefined}>
+                      {ph ? (
+                        <>
+                          <AuthImage
+                            src={clientsApi.photoFileUrl(ph.id)}
+                            className="absolute inset-0 w-full h-full object-cover"
+                          />
+                          <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/35 text-white flex items-center justify-center pointer-events-none">
+                            <Maximize2 className="w-3.5 h-3.5" />
+                          </span>
+                        </>
+                      ) : (
+                        <span className="flex flex-col items-center gap-1.5 text-[#B9B6AC]">
+                          <Camera className="w-6 h-6" strokeWidth={1.6} />
+                          <span className="text-[12.5px]">нет фото</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[12px] text-text-secondary leading-tight mt-2 px-1">{label}</p>
+                    <p className="text-[15px] font-semibold text-text-primary px-1">
+                      {day ? fmtLong(day.date) : '—'}
+                    </p>
                   </div>
                 ))}
               </div>
-              {(photoA || photoB) && (
-                <p className="text-center text-[13px] text-text-secondary mt-3">
-                  Нажмите на фото, чтобы развернуть
-                </p>
-              )}
+              <p className="text-[12.5px] text-[#A8A69D] mt-3 pt-3 border-t border-[#EFECE4]">
+                Фото видите только вы и Елена
+              </p>
             </section>
           )}
         </>
@@ -849,8 +861,8 @@ export const ProgressPage = () => {
 
       {/* Форма впечатления */}
       {showFbForm && (
-        <Card>
-          <p className="text-text-primary mb-2">Впечатление от тренировок</p>
+        <Card className="!rounded-[20px]">
+          <p className="text-[19px] font-bold text-text-primary mb-2">Впечатление от тренировок</p>
           <p className="text-xs text-text-secondary mb-3">
             Как прошли тренировки? Что было тяжело, что понравилось, как самочувствие —
             это увидит тренер.
@@ -860,13 +872,13 @@ export const ProgressPage = () => {
             onChange={(e) => setFbText(e.target.value)}
             rows={4}
             placeholder="Например: спина хорошо зашла, но приседы тяжеловато — колено побаливает"
-            className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base outline-none focus:border-primary/50 mb-3"
+            className="w-full px-3.5 py-3 bg-[#F3F1EB] rounded-[13px] text-base text-text-primary outline-none focus:ring-2 focus:ring-primary/30 mb-3"
           />
           <div className="flex gap-2">
             <button
               onClick={() => fbAddMut.mutate()}
               disabled={fbAddMut.isPending || !fbText.trim()}
-              className="flex-1 bg-primary text-white py-3 rounded-xl font-medium disabled:opacity-50"
+              className="flex-1 bg-primary text-white py-3.5 rounded-[14px] font-semibold disabled:opacity-50"
             >
               {fbAddMut.isPending ? 'Отправляю…' : 'Отправить тренеру'}
             </button>
@@ -875,7 +887,7 @@ export const ProgressPage = () => {
                 setFbText('')
                 setShowFbForm(false)
               }}
-              className="px-5 bg-gray-100 text-text-secondary rounded-xl"
+              className="px-5 bg-[#EFEDE7] text-text-primary font-semibold rounded-[14px]"
             >
               Отмена
             </button>
@@ -885,9 +897,9 @@ export const ProgressPage = () => {
 
       {/* Форма замера */}
       {showForm && (
-        <Card>
-          <p className="text-text-primary mb-3">
-            Новый замер — {new Date().toLocaleDateString('ru-RU')}
+        <Card className="!rounded-[20px]">
+          <p className="text-[19px] font-bold text-text-primary mb-3">
+            Новый замер, {fmtLong(new Date().toISOString())}
           </p>
           <div className="grid grid-cols-2 gap-x-3 gap-y-3 mb-3">
             {FIELDS.map((f) => (
@@ -901,7 +913,7 @@ export const ProgressPage = () => {
                   step="0.1"
                   value={(form as any)[f.key]}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base outline-none focus:border-primary/50"
+                  className="w-full px-3.5 py-3 bg-[#F3F1EB] rounded-[13px] text-base text-text-primary outline-none focus:ring-2 focus:ring-primary/30"
                 />
               </div>
             ))}
@@ -913,13 +925,16 @@ export const ProgressPage = () => {
             <button
               onClick={() => addMut.mutate()}
               disabled={addMut.isPending || !allFilled}
-              className="flex-1 bg-primary text-white py-3 rounded-xl font-medium disabled:opacity-50"
+              className="flex-1 bg-primary text-white py-3.5 rounded-[14px] font-semibold disabled:opacity-50"
             >
               {addMut.isPending ? 'Сохраняю…' : allFilled ? 'Сохранить' : 'Заполни все поля'}
             </button>
             <button
-              onClick={() => setShowForm(false)}
-              className="px-5 bg-gray-100 text-text-secondary rounded-xl"
+              onClick={() => {
+                setShowForm(false)
+                backIfFromCabinet()
+              }}
+              className="px-5 bg-[#EFEDE7] text-text-primary font-semibold rounded-[14px]"
             >
               Отмена
             </button>
@@ -929,9 +944,9 @@ export const ProgressPage = () => {
 
       {/* Форма фотоотчёта */}
       {showPhotoForm && (
-        <Card>
-          <p className="text-text-primary mb-2">
-            Фотоотчёт — {photoDay && formDay ? fmtDate(formDay.date) : new Date().toLocaleDateString('ru-RU')}
+        <Card className="!rounded-[20px]">
+          <p className="text-[19px] font-bold text-text-primary mb-2">
+            Фотоотчёт, {fmtLong(photoDay && formDay ? formDay.date : new Date().toISOString())}
           </p>
           <p className="text-xs text-text-secondary mb-3">
             Сделай фото в четырёх ракурсах и нажми «Сохранить». Фото приватные — увидите
@@ -952,12 +967,12 @@ export const ProgressPage = () => {
                 // от соседнего слота (общий input путал левый/правый бок)
                 <label
                   key={a.key}
-                  className={`relative aspect-[3/4] rounded-xl overflow-hidden flex flex-col items-center justify-center gap-1 border ${
+                  className={`relative aspect-[3/4] rounded-2xl overflow-hidden flex flex-col items-center justify-center gap-1 border ${
                     locked ? 'cursor-default' : 'cursor-pointer'
                   } ${
                     pending || existing
                       ? 'border-primary/40'
-                      : 'bg-gray-100 border-dashed border-gray-300'
+                      : 'bg-[#F3F1EB] border-dashed border-[#D9D4C7]'
                   }`}
                 >
                   <input
@@ -1004,7 +1019,7 @@ export const ProgressPage = () => {
           </div>
           {/* Предупреждение: загружены не все ракурсы */}
           {missingAngles.length > 0 && (Object.keys(pendingPhotos).length > 0 || hasFormPhotos) && (
-            <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
+            <p className="text-[13px] text-[#9A6A16] bg-[#F7EEDC] rounded-[13px] px-3.5 py-2.5 mb-3">
               Не хватает {missingAngles.length} из 4 фото: {missingText}. Можно сохранить и
               догрузить позже.
             </p>
@@ -1024,7 +1039,7 @@ export const ProgressPage = () => {
               disabled={
                 photoSaveMut.isPending || Object.keys(pendingPhotos).length === 0
               }
-              className="flex-1 bg-primary text-white py-3 rounded-xl font-medium disabled:opacity-50"
+              className="flex-1 bg-primary text-white py-3.5 rounded-[14px] font-semibold disabled:opacity-50"
             >
               {photoSaveMut.isPending ? 'Сохраняю…' : 'Сохранить'}
             </button>
@@ -1033,8 +1048,9 @@ export const ProgressPage = () => {
                 clearPending()
                 setShowPhotoForm(false)
                 setPhotoDay(null)
+                backIfFromCabinet()
               }}
-              className="px-5 bg-gray-100 text-text-secondary rounded-xl"
+              className="px-5 bg-[#EFEDE7] text-text-primary font-semibold rounded-[14px]"
             >
               Отмена
             </button>
@@ -1054,11 +1070,11 @@ export const ProgressPage = () => {
                 const prev = measurements[i + 1]
                 const filled = FIELDS.filter((f) => m[f.key] != null)
                 return (
-                  <div key={m.id} className="border border-gray-100 rounded-xl p-3">
+                  <div key={m.id} className="bg-[#F7F5F0] rounded-2xl p-3.5">
                     {/* Дата и удаление */}
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <p className="text-sm font-semibold text-text-primary">
-                        {fmtDate(m.date)}
+                        {fmtLong(m.date)}
                         {m.byTrainer && (
                           <span className="font-normal text-text-secondary"> · внёс тренер</span>
                         )}
@@ -1093,7 +1109,7 @@ export const ProgressPage = () => {
                               {d !== null && d !== 0 && (
                                 <span
                                   className={`text-[11px] font-medium ml-1 ${
-                                    d < 0 ? 'text-green-600' : 'text-red-500'
+                                    d < 0 ? 'text-[#4F7A3A]' : 'text-[#B24E38]'
                                   }`}
                                 >
                                   {d > 0 ? `+${d}` : `−${Math.abs(d)}`}
@@ -1122,7 +1138,7 @@ export const ProgressPage = () => {
             {photoDays.map((d) => (
               <div key={d.day}>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <p className="text-xs text-text-primary">{fmtDate(d.date)}</p>
+                  <p className="text-xs text-text-primary">{fmtLong(d.date)}</p>
                   {(d.day === todayKey || ANGLES.some((a) => !d.byAngle[a.key])) && (
                     <button
                       onClick={() => openPhotoForm(d.day)}
@@ -1140,7 +1156,7 @@ export const ProgressPage = () => {
                         <button
                           key={a.key}
                           onClick={() => openPhotoForm(d.day)}
-                          className="aspect-[3/4] rounded-xl bg-amber-50 border border-dashed border-amber-300 flex flex-col items-center justify-center gap-1 text-amber-700"
+                          className="aspect-[3/4] rounded-2xl bg-[#F7EEDC] border border-dashed border-[#E3CFA2] flex flex-col items-center justify-center gap-1 text-[#9A6A16]"
                         >
                           <Camera className="w-5 h-5" />
                           <span className="text-xs font-medium">Догрузить</span>
@@ -1151,10 +1167,10 @@ export const ProgressPage = () => {
                       <div key={a.key} className="relative">
                         <AuthImage
                           src={clientsApi.photoFileUrl(p.id)}
-                          className="aspect-[3/4] w-full object-cover rounded-xl"
+                          className="aspect-[3/4] w-full object-cover rounded-2xl"
                           onClick={() =>
                             setFullscreen({
-                              label: `${a.label} · ${fmtDate(d.date)}`,
+                              label: `${a.label} · ${fmtLong(d.date)}`,
                               a: { id: p.id, caption: '' },
                               b: null,
                             })
@@ -1192,10 +1208,10 @@ export const ProgressPage = () => {
           </p>
           <div className="space-y-2">
             {feedback.map((f) => (
-              <div key={f.id} className="border border-gray-100 rounded-xl p-3">
+              <div key={f.id} className="bg-[#F7F5F0] rounded-2xl p-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-text-primary mb-1">{fmtDate(f.createdAt)}</p>
+                    <p className="text-xs text-text-primary mb-1">{fmtLong(f.createdAt)}</p>
                     <p className="text-sm text-text-primary whitespace-pre-line">{f.text}</p>
                   </div>
                   <button

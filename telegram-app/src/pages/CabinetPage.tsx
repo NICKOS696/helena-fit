@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { hasNativeBack } from '@/components/HeaderBack'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
@@ -60,7 +61,19 @@ export const CabinetPage = () => {
   const qc = useQueryClient()
   const [shift, setShift] = useState(0) // сдвиг месяца в календаре
   const [sheetDate, setSheetDate] = useState<string | null>(null)
-  const [showPay, setShowPay] = useState(false)
+  // «Мои оплаты» — отдельный адрес, чтобы работала системная кнопка «Назад»
+  const showPay = useLocation().pathname.endsWith('/payments')
+  useEffect(() => {
+    const bb = (tg as any)?.BackButton
+    if (!bb || !showPay) return
+    const handler = () => navigate(-1)
+    bb.onClick(handler)
+    bb.show()
+    return () => {
+      bb.hide()
+      bb.offClick(handler)
+    }
+  }, [showPay, navigate])
   const [error, setError] = useState('')
 
   const { data: meData, isLoading: meLoading } = useQuery({
@@ -151,18 +164,28 @@ export const CabinetPage = () => {
   if (showPay) {
     return (
       <div className="p-4 space-y-4">
-        <button
-          onClick={() => setShowPay(false)}
-          className="inline-flex items-center gap-1 text-primary-dark font-semibold text-[15px]"
-        >
-          <ChevronLeft className="w-[18px] h-[18px]" />
-          Кабинет
-        </button>
+        {!hasNativeBack() && (
+          <button
+            onClick={() => navigate('/cabinet')}
+            className="inline-flex items-center gap-1 text-primary-dark font-semibold text-[15px]"
+          >
+            <ChevronLeft className="w-[18px] h-[18px]" />
+            Кабинет
+          </button>
+        )}
         <h1 className="text-2xl font-bold text-text-primary">Мои оплаты</h1>
-        <div className="bg-white rounded-card shadow-card divide-y divide-gray-100">
-          {(pass?.passes || []).length === 0 && (
-            <p className="p-4 text-sm text-text-secondary">Оплат пока нет</p>
-          )}
+        {(pass?.passes || []).length === 0 && (
+          <div className="bg-white rounded-[20px] shadow-card px-6 py-14 flex flex-col items-center text-center">
+            <span className="w-16 h-16 rounded-full bg-[#EDF0E4] text-primary-dark flex items-center justify-center mb-4">
+              <CreditCard className="w-7 h-7" strokeWidth={1.7} />
+            </span>
+            <p className="text-[17px] font-bold text-text-primary">Оплат пока нет</p>
+            <p className="text-sm text-text-secondary mt-1.5 max-w-[250px]">
+              Когда Елена внесёт оплату за абонемент, она появится здесь: пакет, дата и сумма
+            </p>
+          </div>
+        )}
+        <div className="bg-white rounded-[20px] shadow-card divide-y divide-[#EFECE4]">
           {(pass?.passes || []).map((p: any) => (
             <div key={p.id} className="flex items-center gap-3 px-4 py-3.5">
               <div className="flex-1 min-w-0">
@@ -503,7 +526,7 @@ export const CabinetPage = () => {
       {/* Оплаты и связь */}
       <div className="flex bg-white rounded-card shadow-card py-1.5 px-1">
         <button
-          onClick={() => setShowPay(true)}
+          onClick={() => navigate('/cabinet/payments')}
           className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-text-primary"
         >
           <CreditCard className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
