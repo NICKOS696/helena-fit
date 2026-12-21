@@ -658,8 +658,6 @@ export const ProgressPage = () => {
 
       {mainView && (
         <>
-          <h1 className="text-2xl font-bold text-text-primary">Мои результаты</h1>
-
           {/* Главная цифра: вес между выбранными датами */}
           <section
             className="relative overflow-hidden rounded-[20px] text-white p-[18px] shadow-card"
@@ -750,7 +748,15 @@ export const ProgressPage = () => {
           ) : (
             measurements.length > 0 && (
               <section className="bg-white rounded-[20px] shadow-card px-4 pt-4 pb-1.5">
-                <h2 className="font-bold text-text-primary mb-1">Замеры</h2>
+                <div className="flex items-baseline gap-2 mb-1">
+                  <h2 className="flex-1 font-bold text-text-primary">Замеры</h2>
+                  {twoMeas && (
+                    <>
+                      <span className="text-[12px] text-[#A8A69D] whitespace-nowrap">было → стало</span>
+                      <span className="w-12 text-right text-[12px] text-[#A8A69D]">разница</span>
+                    </>
+                  )}
+                </div>
                 <div className="divide-y divide-[#EFECE4]">
                   {twoMeas
                     ? compareRows.map((r) => (
@@ -759,13 +765,13 @@ export const ProgressPage = () => {
                           <span className="text-text-primary tabular-nums whitespace-nowrap">
                             {num(r.a)} → {num(r.b)} {r.unit}
                           </span>
-                          <b
-                            className={`w-12 text-right tabular-nums ${
+                          <span
+                            className={`w-12 text-right font-medium tabular-nums ${
                               r.d < 0 ? 'text-[#4F7A3A]' : r.d > 0 ? 'text-[#B24E38]' : 'text-[#B3B1A8]'
                             }`}
                           >
                             {r.d === 0 ? '0' : signed(r.d)}
-                          </b>
+                          </span>
                         </div>
                       ))
                     : FIELDS.filter((f) => last?.[f.key] != null).map((f) => (
