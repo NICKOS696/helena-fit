@@ -1,9 +1,11 @@
+import { useRef } from 'react'
 import { Outlet } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { useSwipeBack } from '@/hooks/useSwipeBack'
 
 export const Layout = () => {
-  useSwipeBack()
+  const pageRef = useRef<HTMLDivElement>(null)
+  useSwipeBack(pageRef)
   return (
     <div
       className="min-h-screen bg-background"
@@ -19,7 +21,10 @@ export const Layout = () => {
         className="fixed top-0 left-0 right-0 bg-primary z-40"
         style={{ height: 'var(--app-safe-top)' }}
       />
-      <Outlet />
+      {/* обёртка экрана: её двигает свайп «назад» */}
+      <div ref={pageRef}>
+        <Outlet />
+      </div>
       <BottomNav />
     </div>
   )
