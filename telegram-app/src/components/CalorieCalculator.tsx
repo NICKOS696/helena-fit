@@ -361,8 +361,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
               <div className="mt-3 flex gap-2 text-[12.5px] leading-snug text-text-secondary">
                 <Info className="w-4 h-4 mt-[1px] shrink-0 text-[#B9B6AC]" />
                 <p>
-                  Это ориентир, а не назначение: считаем по формуле Миффлина–Сан Жеора. Точную норму
-                  под вашу цель подберёт Елена.
+                  Расчёт по формуле Миффлина–Сан Жеора. Результат носит рекомендательный характер.
                 </p>
               </div>
             </div>
