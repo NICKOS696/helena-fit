@@ -217,6 +217,16 @@ export const ClientCardPage = () => {
     onError: () => alert('Не удалось изменить статус'),
   })
 
+  // Вернуть из архива: та же отметка «в клиенты», вся история остаётся
+  const restoreMut = useMutation({
+    mutationFn: () => adminClientsApi.mark(client.userId || client.user?.id),
+    onSuccess: () => {
+      invalidate()
+      qc.invalidateQueries({ queryKey: ["admin-passes-overview"] })
+    },
+    onError: () => alert('Не удалось вернуть в клиенты'),
+  })
+
   if (isLoading || !client) {
     return <div className="p-8 text-gray-500">Загрузка…</div>
   }
@@ -302,6 +312,15 @@ export const ClientCardPage = () => {
             className="text-xs text-primary-dark underline underline-offset-2 flex-shrink-0"
           >
             Кабинет глазами клиентки
+          </button>
+        )}
+        {client.status !== 'ACTIVE' && (
+          <button
+            onClick={() => restoreMut.mutate()}
+            disabled={restoreMut.isPending}
+            className="text-sm font-medium text-white bg-primary rounded-lg px-3 py-1.5 flex-shrink-0 disabled:opacity-60"
+          >
+            Вернуть в клиенты
           </button>
         )}
         {client.status === 'ACTIVE' && (
