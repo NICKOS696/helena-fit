@@ -4,6 +4,7 @@ import { hasNativeBack } from '@/components/HeaderBack'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
+  CalendarClock,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -144,7 +145,18 @@ export const CabinetPage = () => {
       days.get(k)!.add(p.angle)
     }
     const photoCount = Math.max(0, ...[...days.values()].map((s) => s.size))
-    return { measDone, photoCount, photoDone: photoCount >= ANGLE_COUNT }
+    // Срок: месяц с последних замеров (как в напоминаниях бота)
+    const lastDay = (measData?.data || [])
+      .map((m: any) => dayKey(m.date))
+      .sort()
+      .pop() as string | undefined
+    let due: string | null = null
+    if (lastDay) {
+      const [y, mo, d] = lastDay.split('-').map(Number)
+      const lastOfNext = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate()
+      due = new Date(Date.UTC(y, mo, Math.min(d, lastOfNext))).toISOString().slice(0, 10)
+    }
+    return { measDone, photoCount, photoDone: photoCount >= ANGLE_COUNT, due, hasAny: !!lastDay }
   }, [measData, photosData, today])
 
   if (meLoading || (isClient && passLoading)) {
@@ -154,6 +166,16 @@ export const CabinetPage = () => {
 
   const monthName = MONTHS_ACC[Number(today.slice(5, 7)) - 1]
   const reportsDone = report.measDone && report.photoDone
+  // Строка про срок сдачи отчёта
+  const deadline = !report.hasAny
+    ? { text: 'Первый отчёт: сдай, как будешь готова', tone: 'text-text-secondary' }
+    : report.measDone
+      ? { text: 'Замеры есть, осталось загрузить фото', tone: 'text-[#9A6A16]' }
+      : report.due! > today
+        ? { text: `Сдать до ${fmtShort(report.due!)}`, tone: 'text-text-secondary' }
+        : report.due === today
+          ? { text: 'Срок сдачи сегодня', tone: 'text-[#9A6A16]' }
+          : { text: `Срок был ${fmtShort(report.due!)}, сдай сегодня`, tone: 'text-[#B24E38]' }
   const doneCount = (report.measDone ? 1 : 0) + (report.photoDone ? 1 : 0)
   const hasPass = !!pass?.hasPass
   const left: number = pass?.left || 0
@@ -350,6 +372,10 @@ export const CabinetPage = () => {
             <h2 className="font-bold text-text-primary">Отчёты за {monthName}</h2>
             <span className="text-[13.5px] text-text-secondary">сдано {doneCount} из 2</span>
           </div>
+          <p className={clsx('flex items-center gap-1.5 text-[13.5px] font-medium mt-1', deadline.tone)}>
+            <CalendarClock className="w-4 h-4 shrink-0" />
+            {deadline.text}
+          </p>
           <div className="flex gap-1.5 mt-2.5">
             <i className={clsx('h-1.5 flex-1 rounded-full', doneCount > 0 ? 'bg-primary' : 'bg-[#EBE7DD]')} />
             <i className={clsx('h-1.5 flex-1 rounded-full', doneCount > 1 ? 'bg-primary' : 'bg-[#EBE7DD]')} />
@@ -517,7 +543,9 @@ export const CabinetPage = () => {
           </span>
           <span className="flex-1">
             <b className="block text-text-primary">Отчёты за {monthName} сданы</b>
-            <span className="block text-[13px] text-text-secondary">замеры и фото</span>
+            <span className="block text-[13px] text-text-secondary">
+              {report.due ? `следующий отчёт до ${fmtShort(report.due)}` : 'замеры и фото'}
+            </span>
           </span>
           <ChevronRight className="w-[18px] h-[18px] text-gray-300" />
         </button>
