@@ -17,7 +17,6 @@ import {
   ChevronDown,
   Camera,
   Maximize2,
-  MessageCircleHeart,
   X,
 } from 'lucide-react'
 
@@ -65,6 +64,49 @@ const fmtLong = (d: string) =>
 // Число с запятой и изменение со знаком: 2,2 и −2,2
 const num = (v: number) => String(v).replace('.', ',')
 const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`
+
+// Полоса «было → стало» с выбором двух дат — одна и та же для замеров и для фото
+const DateBar = ({
+  className,
+  sides,
+}: {
+  className: string
+  sides: {
+    label: string
+    text: string
+    value: string
+    options: { value: string; text: string }[]
+    onChange: (v: string) => void
+  }[]
+}) => (
+  <div className={`flex items-center px-4 py-2.5 ${className}`}>
+    {sides.map((sd, i) => (
+      <div key={sd.label} className="contents">
+        {i === 1 && <span className="px-3 text-[#C9C6BB]">→</span>}
+        <label className="relative flex-1 min-w-0 block">
+          <span className="block text-[12px] text-text-secondary leading-tight">{sd.label}</span>
+          <span className="flex items-center justify-between gap-1 text-[15px] font-semibold text-text-primary">
+            <span className="truncate">{sd.text}</span>
+            <ChevronDown className="w-[18px] h-[18px] text-text-secondary shrink-0" />
+          </span>
+          <select
+            aria-label={sd.label}
+            value={sd.value}
+            onChange={(e) => sd.onChange(e.target.value)}
+            className="absolute inset-0 w-full h-full opacity-0 text-base"
+          >
+            {!sd.value && <option value="">выбрать дату</option>}
+            {sd.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.text}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    ))}
+  </div>
+)
 
 // Фото с щипком-зумом: pinch (масштаб), перетаскивание при увеличении,
 // двойной тап — приблизить/сбросить.
@@ -686,37 +728,21 @@ export const ProgressPage = () => {
 
           {/* Было → стало: одни даты для замеров и фото */}
           {twoMeas && (
-            <div className="bg-white rounded-2xl shadow-card flex items-center px-4 py-2.5">
-              {(
+            <DateBar
+              className="bg-white rounded-2xl shadow-card"
+              sides={(
                 [
                   ['было', mA, setCompareA],
                   ['стало', mB, setCompareB],
                 ] as const
-              ).map(([label, m, set], i) => (
-                <div key={label} className="contents">
-                  {i === 1 && <span className="px-3 text-[#C9C6BB]">→</span>}
-                  <label className="relative flex-1 min-w-0 block">
-                    <span className="block text-[12px] text-text-secondary leading-tight">{label}</span>
-                    <span className="flex items-center justify-between gap-1 text-[15px] font-semibold text-text-primary">
-                      <span className="truncate">{fmtLong(m.date)}</span>
-                      <ChevronDown className="w-[18px] h-[18px] text-text-secondary shrink-0" />
-                    </span>
-                    <select
-                      aria-label={label}
-                      value={m.id}
-                      onChange={(e) => set(e.target.value)}
-                      className="absolute inset-0 w-full h-full opacity-0 text-base"
-                    >
-                      {[...measurements].reverse().map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {fmtDate(x.date)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              ))}
-            </div>
+              ).map(([label, m, set]) => ({
+                label,
+                text: fmtLong(m.date),
+                value: m.id,
+                options: [...measurements].reverse().map((x) => ({ value: x.id, text: fmtDate(x.date) })),
+                onChange: set,
+              }))}
+            />
           )}
 
           {/* Замеры */}
@@ -821,13 +847,28 @@ export const ProgressPage = () => {
                   </button>
                 ))}
               </div>
+              <DateBar
+                className="bg-[#F6F4EF] rounded-2xl mb-3"
+                sides={(
+                  [
+                    ['было', cmpDayA, setPhotoCmpA],
+                    ['стало', cmpDayB, setPhotoCmpB],
+                  ] as const
+                ).map(([label, day, set]) => ({
+                  label,
+                  text: day ? fmtLong(day.date) : 'выбрать дату',
+                  value: day?.day || '',
+                  options: [...photoDays].reverse().map((d) => ({ value: d.day, text: fmtDate(d.date) })),
+                  onChange: set,
+                }))}
+              />
               <div className="grid grid-cols-2 gap-2.5">
                 {(
                   [
-                    ['было', photoA, cmpDayA, setPhotoCmpA],
-                    ['стало', photoB, cmpDayB, setPhotoCmpB],
+                    ['было', photoA],
+                    ['стало', photoB],
                   ] as const
-                ).map(([label, ph, day, setDay]) => (
+                ).map(([label, ph]) => (
                   <div key={label} className="min-w-0">
                     <div className={frame} onClick={ph ? openPair : undefined}>
                       {ph ? (
@@ -847,27 +888,6 @@ export const ProgressPage = () => {
                         </span>
                       )}
                     </div>
-                    {/* подпись — она же выбор даты фотоотчёта */}
-                    <label className="relative block mt-2 px-1">
-                      <span className="block text-[12px] text-text-secondary leading-tight">{label}</span>
-                      <span className="flex items-center justify-between gap-1 text-[15px] font-semibold text-text-primary">
-                        <span className="truncate">{day ? fmtLong(day.date) : 'выбрать дату'}</span>
-                        <ChevronDown className="w-[18px] h-[18px] text-text-secondary shrink-0" />
-                      </span>
-                      <select
-                        aria-label={`Фото ${label}`}
-                        value={day?.day || ''}
-                        onChange={(e) => setDay(e.target.value)}
-                        className="absolute inset-0 w-full h-full opacity-0 text-base"
-                      >
-                        {!day && <option value="">выбрать дату</option>}
-                        {[...photoDays].reverse().map((d) => (
-                          <option key={d.day} value={d.day}>
-                            {fmtDate(d.date)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
                   </div>
                 ))}
               </div>
@@ -1093,28 +1113,33 @@ export const ProgressPage = () => {
 
       {/* ===== Ещё: истории и впечатления — каждая на своём экране ===== */}
       {mainView && !sub && (
-        <section className="bg-white rounded-[20px] shadow-card divide-y divide-[#EFECE4]">
-          {(
-            [
-              ['feedback', 'Отзывы и самочувствие', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
-            ] as const
-          ).map(([key, title, count, icon]) => (
-            <button
-              key={key}
-              onClick={() => {
-                haptic.selection()
-                navigate(`/progress/${key}`)
-                window.scrollTo(0, 0)
-              }}
-              className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
-            >
-              <span className="text-primary shrink-0">{icon}</span>
-              <span className="flex-1 min-w-0 text-[15px] font-semibold text-text-primary truncate">{title}</span>
-              {count > 0 && <span className="text-[13.5px] text-text-secondary tabular-nums">{count}</span>}
-              <ChevronDown className="w-[18px] h-[18px] text-[#B9B6AC] -rotate-90 shrink-0" />
-            </button>
-          ))}
-        </section>
+        <button
+          onClick={() => {
+            haptic.selection()
+            navigate('/progress/feedback')
+            window.scrollTo(0, 0)
+          }}
+          className="w-full flex items-center gap-3.5 bg-white rounded-[20px] shadow-card pl-4 pr-3.5 py-3.5 text-left active:scale-[0.99] transition-transform"
+        >
+          {/* стопка из двух записок-стикеров */}
+          <span className="relative w-[46px] h-[44px] shrink-0">
+            <span className="absolute left-0 top-1.5 w-[34px] h-[34px] rounded-[5px] bg-[#E6ECD9] rotate-[-9deg] shadow-[0_3px_8px_rgba(60,50,30,.10)]" />
+            <span className="absolute left-[11px] top-0.5 w-[34px] h-[34px] rounded-[5px] bg-[#F8EFD2] rotate-[7deg] shadow-[0_3px_8px_rgba(60,50,30,.12)] flex flex-col justify-center gap-[4px] px-[7px]">
+              <i className="block h-[2px] rounded bg-[#CFC08A]" />
+              <i className="block h-[2px] rounded bg-[#CFC08A] w-[75%]" />
+              <i className="block h-[2px] rounded bg-[#CFC08A] w-[50%]" />
+            </span>
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-semibold text-text-primary">Отзывы и самочувствие</span>
+            <span className="block text-[13px] text-text-secondary truncate">
+              {feedback.length > 0
+                ? `${feedback.length} ${pluralize(feedback.length, 'записка', 'записки', 'записок')} для Елены`
+                : 'Напиши Елене, как ты себя чувствуешь'}
+            </span>
+          </span>
+          <ChevronDown className="w-[18px] h-[18px] text-[#B9B6AC] -rotate-90 shrink-0" />
+        </button>
       )}
 
       {mainView && sub === 'history' && (
