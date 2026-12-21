@@ -692,9 +692,19 @@ export const RecipeCollectionPage = () => {
             )
           }
 
+          // Заголовок оставляем и для одной категории — карточки не прыгают при переключении
+          const oneLabel =
+            selectedCategory === 'favorites'
+              ? 'Избранное'
+              : categories.find((c) => c.value === selectedCategory)?.label || ''
           return (
-            <div key={selectedCategory} className="grid grid-cols-2 gap-2.5 animate-fadein">
-              {filteredRecipes.map(renderCard)}
+            <div key={selectedCategory} className="animate-fadein">
+              {oneLabel && (
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2">
+                  {oneLabel}
+                </h3>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">{filteredRecipes.map(renderCard)}</div>
             </div>
           )
         })()}
