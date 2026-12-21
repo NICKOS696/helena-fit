@@ -386,6 +386,28 @@ export const ClientsPage = () => {
         </span>
       </button>
 
+      {/* Посещения и оплаты */}
+      <div className={clsx(CARD, 'flex py-1.5 px-1')}>
+        <button
+          disabled={!lastDay}
+          onClick={() => lastDay && setView({ kind: 'day', date: lastDay })}
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 disabled:opacity-40"
+        >
+          <Check className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
+          Посещения
+        </button>
+        <button
+          onClick={() => {
+            setMonthShift(0)
+            setView({ kind: 'money' })
+          }}
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 border-l border-[#EFECE4]"
+        >
+          <CreditCard className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
+          Оплаты
+        </button>
+      </div>
+
       {/* Выходные зала */}
       <button
         onClick={() => setOffSheet('')}
@@ -460,32 +482,40 @@ export const ClientsPage = () => {
 
       {tab === 'cl' ? (
         <>
-          {lateCount > 0 && (
-            <div className="flex gap-2">
+          {(lateCount > 0 || archived.length > 0) && (
+            <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-0.5">
               {(
                 [
-                  [false, 'Все'],
-                  [true, `Просрочили отчёт · ${lateCount}`],
-                ] as const
-              ).map(([v, t]) => (
-                <button
-                  key={t}
-                  onClick={() => setOnlyLate(v)}
-                  aria-pressed={onlyLate === v}
-                  className={clsx(
-                    'px-3.5 py-2 rounded-full text-[13.5px] font-semibold',
-                    onlyLate === v
-                      ? v
-                        ? 'bg-[#F8E5DF] text-[#B24E38] shadow-[inset_0_0_0_1.5px_#B24E38]'
-                        : 'bg-[#EDF0E4] text-primary-dark shadow-[inset_0_0_0_1.5px_#717C5A]'
-                      : 'bg-white text-gray-500 shadow-[inset_0_0_0_1px_#E4E0D6]',
-                  )}
-                >
-                  {t}
-                </button>
-              ))}
+                  ['all', 'Все'],
+                  ...(lateCount > 0 ? [['late', `Просрочили отчёт · ${lateCount}`]] : []),
+                  ...(archived.length > 0 ? [['arch', `Архив · ${archived.length}`]] : []),
+                ] as [string, string][]
+              ).map(([v, t]) => {
+                const cur = showArchive ? 'arch' : onlyLate ? 'late' : 'all'
+                return (
+                  <button
+                    key={v}
+                    onClick={() => {
+                      setShowArchive(v === 'arch')
+                      setOnlyLate(v === 'late')
+                    }}
+                    aria-pressed={cur === v}
+                    className={clsx(
+                      'px-3.5 py-2 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0',
+                      cur === v
+                        ? v === 'late'
+                          ? 'bg-[#F8E5DF] text-[#B24E38] shadow-[inset_0_0_0_1.5px_#B24E38]'
+                          : 'bg-[#EDF0E4] text-primary-dark shadow-[inset_0_0_0_1.5px_#717C5A]'
+                        : 'bg-white text-gray-500 shadow-[inset_0_0_0_1px_#E4E0D6]',
+                    )}
+                  >
+                    {t}
+                  </button>
+                )
+              })}
             </div>
           )}
+          {!showArchive && (
           <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
             {sorted.length === 0 && (
               <p className="p-4 text-sm text-gray-500">
@@ -537,31 +567,26 @@ export const ClientsPage = () => {
               </button>
             ))}
           </section>
-          {archived.length > 0 && (
-            <div>
-              <button
-                onClick={() => setShowArchive((v) => !v)}
-                className="flex items-center gap-1.5 text-sm text-gray-400 px-1"
-              >
-                Архив ({archived.length})
-                <ChevronRight className={clsx('w-4 h-4 transition-transform', showArchive && 'rotate-90')} />
-              </button>
-              {showArchive && (
-                <section className={clsx(CARD, 'divide-y divide-[#EFECE4] mt-2')}>
-                  {archived.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => navigate(`/clients/${c.id}`)}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                    >
-                      <Avatar name={clientName(c)} grey />
-                      <span className="flex-1 min-w-0 font-semibold text-gray-600 truncate">{clientName(c)}</span>
-                      <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
-                    </button>
-                  ))}
-                </section>
-              )}
-            </div>
+          )}
+          {showArchive && (
+            <>
+            <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
+              {archived.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => navigate(`/clients/${c.id}`)}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left"
+                >
+                  <Avatar name={clientName(c)} grey />
+                  <span className="flex-1 min-w-0 font-semibold text-gray-600 truncate">{clientName(c)}</span>
+                  <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
+                </button>
+              ))}
+            </section>
+              <p className="text-[13.5px] text-gray-500 px-1">
+                В архиве вся история сохраняется. Откройте клиентку и нажмите «Вернуть», чтобы она снова стала активной.
+              </p>
+            </>
           )}
         </>
       ) : (
@@ -610,27 +635,6 @@ export const ClientsPage = () => {
         </>
       )}
 
-      {/* Посещения и оплаты */}
-      <div className={clsx(CARD, 'flex py-1.5 px-1')}>
-        <button
-          disabled={!lastDay}
-          onClick={() => lastDay && setView({ kind: 'day', date: lastDay })}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 disabled:opacity-40"
-        >
-          <Check className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
-          Посещения
-        </button>
-        <button
-          onClick={() => {
-            setMonthShift(0)
-            setView({ kind: 'money' })
-          }}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 border-l border-[#EFECE4]"
-        >
-          <CreditCard className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
-          Оплаты
-        </button>
-      </div>
       {sheets}
     </div>
   )
