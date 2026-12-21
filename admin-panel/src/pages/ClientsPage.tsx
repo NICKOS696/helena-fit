@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarOff, Check, ChevronLeft, ChevronRight, CreditCard, Search } from 'lucide-react'
+import { Coffee, Check, ChevronLeft, ChevronRight, CreditCard, Search } from 'lucide-react'
 import clsx from 'clsx'
 import { adminClientsApi, adminPassesApi, adminUsersApi } from '@/lib/api'
 import {
@@ -234,7 +234,7 @@ export const ClientsPage = () => {
               onClick={() => setOffSheet(view.date)}
               className="mt-2 inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-dark"
             >
-              <CalendarOff className="w-4 h-4" />
+              <Coffee className="w-4 h-4" />
               {daysOff.some((d) => d.date === view.date) ? 'Это выходной для всех' : 'Сделать этот день выходным для всех'}
             </button>
           )}
@@ -391,7 +391,7 @@ export const ClientsPage = () => {
         onClick={() => setOffSheet('')}
         className={clsx(CARD, 'w-full flex items-center gap-3 px-4 py-3.5 text-left')}
       >
-        <CalendarOff className="w-5 h-5 text-primary-dark shrink-0" strokeWidth={1.9} />
+        <Coffee className="w-5 h-5 text-primary-dark shrink-0" strokeWidth={1.9} />
         <span className="flex-1 min-w-0">
           <span className="block font-semibold text-gray-900">Выходные дни</span>
           <span className="block text-[13.5px] text-gray-500 truncate">

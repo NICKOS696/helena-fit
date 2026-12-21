@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { CalendarOff, X } from 'lucide-react'
+import { Coffee, X } from 'lucide-react'
 import { adminPassesApi } from '@/lib/api'
 import { fmtDay, todayIso } from '@/lib/passes'
 
@@ -24,6 +24,8 @@ export const DaysOffSheet = ({ daysOff, initialDate, onClose, onChanged }: Props
   const [date, setDate] = useState(initialDate || today)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  // длинный список сворачиваем: сначала три ближайших
+  const [showAll, setShowAll] = useState(false)
   const fail = (e: any) => setError(e?.response?.data?.message || 'Не получилось сохранить')
   const add = useMutation({
     mutationFn: () => adminPassesApi.addDayOff(date, note.trim() || undefined),
@@ -77,21 +79,21 @@ export const DaysOffSheet = ({ daysOff, initialDate, onClose, onChanged }: Props
           onClick={() => add.mutate()}
           className={`${btn} bg-primary text-white flex items-center justify-center gap-2`}
         >
-          <CalendarOff className="w-[18px] h-[18px]" />
+          <Coffee className="w-[18px] h-[18px]" />
           {add.isPending ? 'Сохраняю…' : already ? 'Обновить причину' : 'Отметить выходным'}
         </button>
 
         {upcoming.length > 0 && (
           <div className="pt-1">
             <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A8A69D] mb-1">
-              Впереди
+              Впереди{upcoming.length > 3 ? ` · ${upcoming.length}` : ''}
             </p>
             <div className="divide-y divide-[#EFECE4]">
-              {upcoming.map((d) => (
-                <div key={d.date} className="flex items-center gap-3 py-2.5">
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] text-gray-900">{fmtDay(d.date)}</span>
-                    {d.note && <span className="block text-[13px] text-gray-500 truncate">{d.note}</span>}
+              {(showAll ? upcoming : upcoming.slice(0, 3)).map((d) => (
+                <div key={d.date} className="flex items-center gap-3 py-1.5">
+                  <span className="flex-1 min-w-0 truncate text-[15px] text-gray-900">
+                    {fmtDay(d.date)}
+                    {d.note && <span className="text-gray-500"> · {d.note}</span>}
                   </span>
                   <button
                     disabled={remove.isPending}
@@ -100,13 +102,21 @@ export const DaysOffSheet = ({ daysOff, initialDate, onClose, onChanged }: Props
                         remove.mutate(d.date)
                     }}
                     aria-label="Убрать выходной"
-                    className="w-9 h-9 rounded-full bg-[#F1EEE7] text-gray-600 flex items-center justify-center disabled:opacity-45"
+                    className="w-8 h-8 shrink-0 rounded-full bg-[#F1EEE7] text-gray-600 flex items-center justify-center disabled:opacity-45"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               ))}
             </div>
+            {upcoming.length > 3 && (
+              <button
+                onClick={() => setShowAll((v) => !v)}
+                className="mt-1.5 text-[14px] font-medium text-primary-dark"
+              >
+                {showAll ? 'Свернуть' : `Показать все ${upcoming.length}`}
+              </button>
+            )}
           </div>
         )}
         {past.length > 0 && (
