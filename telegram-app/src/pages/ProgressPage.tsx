@@ -14,10 +14,8 @@ import {
   Plus,
   Trash2,
   Ruler,
-  Check,
   ChevronDown,
   Camera,
-  CalendarDays,
   MessageCircleHeart,
   X,
 } from 'lucide-react'
@@ -35,11 +33,11 @@ const FIELDS: { key: string; label: string; form: string; unit: string }[] = [
 
 type Angle = 'FRONT' | 'SIDE_LEFT' | 'SIDE_RIGHT' | 'BACK'
 
-const ANGLES: { key: Angle; label: string }[] = [
-  { key: 'FRONT', label: 'Вид спереди' },
-  { key: 'SIDE_LEFT', label: 'Сбоку слева' },
-  { key: 'SIDE_RIGHT', label: 'Сбоку справа' },
-  { key: 'BACK', label: 'Вид сзади' },
+const ANGLES: { key: Angle; label: string; short: string }[] = [
+  { key: 'FRONT', label: 'Вид спереди', short: 'Спереди' },
+  { key: 'SIDE_LEFT', label: 'Сбоку слева', short: 'Слева' },
+  { key: 'SIDE_RIGHT', label: 'Сбоку справа', short: 'Справа' },
+  { key: 'BACK', label: 'Вид сзади', short: 'Сзади' },
 ]
 
 const emptyForm = () => ({
@@ -54,32 +52,13 @@ const emptyForm = () => ({
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-// Сворачиваемая секция в стиле профиля
-// Переключатель «Сравнение / История» внутри раздела
-const Seg = ({
-  value,
-  onChange,
-  options,
-}: {
-  value: string
-  onChange: (v: string) => void
-  options: [string, string][]
-}) => (
-  <div className="flex bg-gray-100 rounded-xl p-1 mb-3 text-sm font-medium">
-    {options.map(([key, label]) => (
-      <button
-        key={key}
-        onClick={() => onChange(key)}
-        className={`flex-1 py-1.5 rounded-lg transition-colors ${
-          value === key ? 'bg-white text-text-primary shadow-sm' : 'text-text-secondary'
-        }`}
-      >
-        {label}
-      </button>
-    ))}
-  </div>
-)
+const fmtLong = (d: string) =>
+  new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+// Число с запятой и изменение со знаком: 2,2 и −2,2
+const num = (v: number) => String(v).replace('.', ',')
+const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`
 
+// Сворачиваемая секция в стиле профиля
 const Fold = ({
   icon,
   title,
@@ -315,9 +294,8 @@ export const ProgressPage = () => {
   // Сравнение замеров
   const [compareA, setCompareA] = useState('')
   const [compareB, setCompareB] = useState('')
-  // Сравнение фото
-  const [photoCmpA, setPhotoCmpA] = useState('')
-  const [photoCmpB, setPhotoCmpB] = useState('')
+  // Какой ракурс показываем в сравнении фото
+  const [angle, setAngle] = useState<Angle>('FRONT')
   // Выбранные (ещё не загруженные) фото по ракурсам — грузим по кнопке «Сохранить»
   const [pendingPhotos, setPendingPhotos] = useState<
     Partial<Record<Angle, { file: File; url: string }>>
@@ -399,8 +377,6 @@ export const ProgressPage = () => {
   })
 
   // ===== Отчёт за месяц: что сдано, что осталось =====
-  const [measTab, setMeasTab] = useState('compare')
-  const [photoTab, setPhotoTab] = useState('compare')
   const report = useMemo(() => {
     const DAY = 86400000
     const dayKey = (t: number) => new Date(t + 5 * 3600 * 1000).toISOString().slice(0, 10)
@@ -632,124 +608,236 @@ export const ProgressPage = () => {
     return { ...f, a, b, d: Math.round((b - a) * 10) / 10 }
   }).filter(Boolean) as { key: string; label: string; unit: string; a: number; b: number; d: number }[]
 
-  // Сравнение фото: по умолчанию самая старая ↔ самая свежая дата
-  const cmpDayA = photoDays.find((d) => d.day === photoCmpA) || photoDays[photoDays.length - 1]
-  const cmpDayB = photoDays.find((d) => d.day === photoCmpB) || photoDays[0]
+  // Сравнение: один выбор дат «было → стало» и для замеров, и для фото.
+  // Фото берём из фотоотчёта, ближайшего по дате к выбранному замеру.
+  const dayOf = (iso: string) =>
+    new Date(new Date(iso).getTime() + 5 * 3600 * 1000).toISOString().slice(0, 10)
+  const nearestPhotoDay = (m: any) => {
+    if (!m || !photoDays.length) return undefined
+    const t = Date.parse(dayOf(m.date))
+    return [...photoDays].sort(
+      (x, y) => Math.abs(Date.parse(x.day) - t) - Math.abs(Date.parse(y.day) - t),
+    )[0]
+  }
+  const twoMeas = measurements.length >= 2
+  const cmpDayB = (twoMeas && nearestPhotoDay(mB)) || photoDays[0]
+  let cmpDayA = (twoMeas && nearestPhotoDay(mA)) || photoDays[photoDays.length - 1]
+  if (cmpDayA?.day === cmpDayB?.day) cmpDayA = undefined
+  const weightDiff =
+    twoMeas && mA?.weight != null && mB?.weight != null
+      ? Math.round((mB.weight - mA.weight) * 10) / 10
+      : null
+  const mainView = !showForm && !showPhotoForm && !showFbForm
+  const angleInfo = ANGLES.find((a) => a.key === angle)!
+  const photoA = cmpDayA?.byAngle[angle]
+  const photoB = cmpDayB?.byAngle[angle]
+  const openPair = () =>
+    setFullscreen({
+      label: angleInfo.label,
+      a: photoA ? { id: photoA.id, caption: `Было · ${fmtLong(cmpDayA.date)}` } : null,
+      b: photoB ? { id: photoB.id, caption: `Стало · ${fmtLong(cmpDayB.date)}` } : null,
+    })
+  const whiteBtn =
+    'flex-1 bg-white rounded-2xl shadow-card py-3.5 text-[15px] font-semibold text-text-primary whitespace-nowrap active:scale-[0.98] transition-transform'
+  const frame =
+    'relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F3F1EB] shadow-[inset_0_0_0_1px_#E4E0D6] flex items-center justify-center'
+  const pill =
+    'absolute bottom-2 left-1/2 -translate-x-1/2 bg-white/95 text-text-primary text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap'
 
   return (
     <div className="p-4 space-y-3 pb-8">
       {!hasNativeBack() && (
         <button
-          onClick={() => navigate('/profile')}
+          onClick={() => navigate('/cabinet')}
           className="flex items-center gap-1 text-sm text-text-secondary"
         >
           <ArrowLeft className="w-4 h-4" />
-          Профиль
+          Кабинет
         </button>
       )}
 
-      {/* ===== Отчёт за месяц: что сдано и что осталось ===== */}
-      {!showForm && !showPhotoForm && !showFbForm && (
+      {mainView && (
         <>
-          <div className="rounded-card bg-primary text-white p-4 shadow-card">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs text-white/70">{report.label}</p>
-                <p className="text-[19px] font-semibold leading-snug mt-0.5">
-                  {report.title}
-                </p>
-                <p className="text-xs text-white/70 mt-0.5">{report.sub}</p>
-              </div>
-              <span className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                <CalendarDays className="w-5 h-5" />
-              </span>
-            </div>
+          <h1 className="text-2xl font-bold text-text-primary">Мои результаты</h1>
 
-            <div className="mt-3 divide-y divide-white/20 border-t border-white/20">
-              {/* Замеры */}
-              <div className="flex items-center gap-3 py-3">
-                <span
-                  className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center ${
-                    report.measDone ? 'bg-white text-primary-dark' : 'border-2 border-white/70'
-                  }`}
-                >
-                  {report.measDone && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold">Замеры</p>
-                  <p className="text-xs text-white/70">{report.measText}</p>
-                </div>
-                {!report.measDone && (
-                  <button
-                    onClick={() => {
-                      haptic.selection()
-                      setShowForm(true)
-                    }}
-                    className="shrink-0 bg-white text-primary-dark text-sm font-semibold px-4 py-2 rounded-full active:scale-95 transition-transform"
-                  >
-                    Внести
-                  </button>
-                )}
-              </div>
-              {/* Фотоотчёт */}
-              <div className="flex items-center gap-3 pt-3">
-                <span
-                  className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center ${
-                    report.photoDone ? 'bg-white text-primary-dark' : 'border-2 border-white/70'
-                  }`}
-                >
-                  {report.photoDone && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold">Фотоотчёт</p>
-                  <p className="text-xs text-white/70">{report.photoText}</p>
-                </div>
-                {!report.photoDone && (
-                  <button
-                    onClick={() => openPhotoForm(report.photoDay)}
-                    className="shrink-0 bg-white text-primary-dark text-sm font-semibold px-4 py-2 rounded-full active:scale-95 transition-transform"
-                  >
-                    {report.photoCount > 0 ? 'Догрузить' : 'Сдать'}
-                  </button>
-                )}
-              </div>
+          {/* Главная цифра: вес между выбранными датами */}
+          <section
+            className="relative overflow-hidden rounded-[20px] text-white p-[18px] shadow-card"
+            style={{ background: 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)' }}
+          >
+            <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
+            <div className="relative">
+              {weightDiff != null ? (
+                <>
+                  <p className="text-[13.5px] text-white/90">
+                    Вес, {fmtLong(mA.date)} → {fmtLong(mB.date)}
+                  </p>
+                  <p className="text-[38px] leading-tight font-bold tabular-nums mt-0.5">
+                    {signed(weightDiff)}
+                    <span className="text-lg font-semibold"> кг</span>
+                  </p>
+                </>
+              ) : measurements.length === 1 ? (
+                <>
+                  <p className="text-2xl font-bold leading-tight">Точка «до» записана</p>
+                  <p className="text-sm text-white/90 mt-1">
+                    После следующих замеров здесь будет видно, что изменилось
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-2xl font-bold leading-tight">Начнём с точки «до»</p>
+                  <p className="text-sm text-white/90 mt-1">Внеси первые замеры и сделай фото</p>
+                </>
+              )}
             </div>
-            {/* Результат с первого замера */}
-            {report.resultParts.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-white/20">
-                <p className="text-xs text-white/70 mb-2">Результат с {report.sinceText}</p>
-                <div className="flex gap-2">
-                  {report.resultParts.map((r) => (
-                    <div
-                      key={r.label}
-                      className="flex-1 rounded-xl bg-white/10 px-2 py-2 text-center"
-                    >
-                      <p className="text-[15px] font-semibold leading-tight">{r.text}</p>
-                      <p className="text-[11px] text-white/70 mt-0.5">{r.label}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+          </section>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                haptic.selection()
+                setShowForm(true)
+                window.scrollTo(0, 0)
+              }}
+              className={whiteBtn}
+            >
+              Внести замеры
+            </button>
+            <button onClick={() => openPhotoForm(report.photoDay)} className={whiteBtn}>
+              Добавить фото
+            </button>
           </div>
 
-          {/* Впечатление от тренировок — с пояснением */}
-          <button
-            onClick={() => {
-              haptic.selection()
-              setShowFbForm(true)
-            }}
-            className="w-full flex items-center gap-3 bg-white rounded-card shadow-card px-4 py-3 text-left active:scale-[0.98] transition-transform"
-          >
-            <MessageCircleHeart className="w-5 h-5 text-primary shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] text-text-primary">Впечатление от тренировок</span>
-              <span className="block text-xs text-text-secondary">
-                Напиши тренеру, как прошли тренировки
-              </span>
-            </span>
-            <ChevronDown className="w-5 h-5 text-text-secondary -rotate-90 shrink-0" />
-          </button>
+          {/* Было → стало: одни даты для замеров и фото */}
+          {twoMeas && (
+            <div className="bg-white rounded-2xl shadow-card flex items-center px-4 py-2.5">
+              {(
+                [
+                  ['было', mA, setCompareA],
+                  ['стало', mB, setCompareB],
+                ] as const
+              ).map(([label, m, set], i) => (
+                <div key={label} className="contents">
+                  {i === 1 && <span className="px-3 text-[#C9C6BB]">→</span>}
+                  <label className="relative flex-1 min-w-0 block">
+                    <span className="block text-[12px] text-text-secondary leading-tight">{label}</span>
+                    <span className="flex items-center justify-between gap-1 text-[15px] font-semibold text-text-primary">
+                      <span className="truncate">{fmtLong(m.date)}</span>
+                      <ChevronDown className="w-[18px] h-[18px] text-text-secondary shrink-0" />
+                    </span>
+                    <select
+                      aria-label={label}
+                      value={m.id}
+                      onChange={(e) => set(e.target.value)}
+                      className="absolute inset-0 w-full h-full opacity-0 text-base"
+                    >
+                      {[...measurements].reverse().map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {fmtDate(x.date)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Замеры */}
+          {isLoading ? (
+            <div className="animate-pulse bg-white rounded-[20px] h-40" />
+          ) : (
+            measurements.length > 0 && (
+              <section className="bg-white rounded-[20px] shadow-card px-4 pt-4 pb-1.5">
+                <h2 className="font-bold text-text-primary mb-1">Замеры</h2>
+                <div className="divide-y divide-[#EFECE4]">
+                  {twoMeas
+                    ? compareRows.map((r) => (
+                        <div key={r.key} className="flex items-center gap-2 py-2.5 text-[15px]">
+                          <span className="flex-1 min-w-0 text-text-secondary truncate">{r.label}</span>
+                          <span className="text-text-primary tabular-nums whitespace-nowrap">
+                            {num(r.a)} → {num(r.b)} {r.unit}
+                          </span>
+                          <b
+                            className={`w-12 text-right tabular-nums ${
+                              r.d < 0 ? 'text-[#4F7A3A]' : r.d > 0 ? 'text-[#B24E38]' : 'text-[#B3B1A8]'
+                            }`}
+                          >
+                            {r.d === 0 ? '0' : signed(r.d)}
+                          </b>
+                        </div>
+                      ))
+                    : FIELDS.filter((f) => last?.[f.key] != null).map((f) => (
+                        <div key={f.key} className="flex items-center gap-2 py-2.5 text-[15px]">
+                          <span className="flex-1 text-text-secondary">{f.label}</span>
+                          <span className="text-text-primary tabular-nums">
+                            {num(last[f.key])} {f.unit}
+                          </span>
+                        </div>
+                      ))}
+                </div>
+                {twoMeas && compareRows.length === 0 && (
+                  <p className="text-sm text-text-secondary py-3">
+                    В выбранных датах нет совпадающих измерений
+                  </p>
+                )}
+              </section>
+            )
+          )}
+
+          {/* Фото: один ракурс, было и стало рядом */}
+          {photoDays.length > 0 && (
+            <section className="bg-white rounded-[20px] shadow-card p-4">
+              <div className="flex items-baseline justify-between gap-2 mb-3">
+                <h2 className="font-bold text-text-primary">Фото</h2>
+                <span className="text-[13px] text-text-secondary">видите только вы и Елена</span>
+              </div>
+              <div className="flex bg-[#F3F1EB] rounded-xl p-1 mb-3 text-[14px] font-semibold">
+                {ANGLES.map((a) => (
+                  <button
+                    key={a.key}
+                    onClick={() => setAngle(a.key)}
+                    aria-pressed={angle === a.key}
+                    className={`flex-1 py-2 rounded-[9px] ${
+                      angle === a.key ? 'bg-white text-text-primary shadow-sm' : 'text-text-secondary'
+                    }`}
+                  >
+                    {a.short}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    ['было', photoA, cmpDayA],
+                    ['стало', photoB, cmpDayB],
+                  ] as const
+                ).map(([label, ph, day]) => (
+                  <div key={label} className={frame} onClick={ph ? openPair : undefined}>
+                    {ph ? (
+                      <AuthImage
+                        src={clientsApi.photoFileUrl(ph.id)}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[13px] text-[#B3B1A8]">нет фото</span>
+                    )}
+                    {day && (
+                      <span className={pill}>
+                        {label} · {fmtLong(day.date)}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {(photoA || photoB) && (
+                <p className="text-center text-[13px] text-text-secondary mt-3">
+                  Нажмите на фото, чтобы развернуть
+                </p>
+              )}
+            </section>
+          )}
         </>
       )}
 
@@ -948,86 +1036,13 @@ export const ProgressPage = () => {
         </Card>
       )}
 
-      {/* ===== Замеры: сравнение и история в одном разделе ===== */}
-      {isLoading ? (
-        <div className="animate-pulse bg-white rounded-card h-14" />
-      ) : (
-        measurements.length > 0 && (
-          <Fold
-            icon={<Ruler className="w-5 h-5 text-primary" />}
-            title="Замеры"
-          >
-            <Seg
-              value={measTab}
-              onChange={setMeasTab}
-              options={[
-                ['compare', 'Сравнение'],
-                ['history', `История (${measurements.length})`],
-              ]}
-            />
-            {measTab === 'compare' ? (
-              measurements.length >= 2 ? (
-                <>
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <label className="block text-xs text-text-secondary mb-1">Было</label>
-              <select
-                value={mA?.id || ''}
-                onChange={(e) => setCompareA(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white"
-              >
-                {[...measurements].reverse().map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {fmtDate(m.date)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-text-secondary mb-1">Стало</label>
-              <select
-                value={mB?.id || ''}
-                onChange={(e) => setCompareB(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white"
-              >
-                {[...measurements].reverse().map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {fmtDate(m.date)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          {compareRows.length === 0 ? (
-            <p className="text-xs text-text-secondary">
-              В выбранных датах нет совпадающих измерений
-            </p>
-          ) : (
-            <div className="divide-y divide-gray-100">
-              {compareRows.map((r) => (
-                <div key={r.key} className="flex items-center justify-between py-2 text-sm">
-                  <span className="text-text-secondary">{r.label}</span>
-                  <span className="text-text-primary">
-                    {r.a} → {r.b} {r.unit}
-                    {r.d !== 0 && (
-                      <span className={`ml-2 ${r.d < 0 ? 'text-green-600' : 'text-red-500'}`}>
-                        {r.d > 0 ? `+${r.d}` : r.d}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-                </>
-              ) : (
-                <p className="text-sm text-text-secondary py-3">
-                  Сравнение «было — стало» появится здесь после следующих замеров — будет
-                  видно, что изменилось.
-                </p>
-              )
-            ) : (
-              <>
+      {/* ===== Истории: свёрнуты, чтобы не мешать главному ===== */}
+      {mainView && measurements.length > 0 && (
+        <Fold
+          icon={<Ruler className="w-5 h-5 text-primary" />}
+          title="История замеров"
+          count={measurements.length}
+        >
             <div className="space-y-3">
               {measurements.map((m, i) => {
                 const prev = measurements[i + 1]
@@ -1088,124 +1103,15 @@ export const ProgressPage = () => {
                 )
               })}
             </div>
-              </>
-            )}
-            <button
-              onClick={() => {
-                haptic.selection()
-                setShowForm(true)
-                window.scrollTo(0, 0)
-              }}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 bg-gray-100 text-text-primary py-2.5 rounded-xl text-sm font-medium"
-            >
-              <Plus className="w-4 h-4" />
-              Добавить замеры
-            </button>
-          </Fold>
-        )
+        </Fold>
       )}
 
-      {/* ===== Фотоотчёты: сравнение и история в одном разделе ===== */}
-      {photoDays.length > 0 && (
-        <Fold icon={<Camera className="w-5 h-5 text-primary" />} title="Фотоотчёты">
-          <Seg
-            value={photoTab}
-            onChange={setPhotoTab}
-            options={[
-              ['compare', 'Сравнение'],
-              ['history', `История (${photoDays.length})`],
-            ]}
-          />
-          {photoTab === 'compare' ? (
-            photoDays.length >= 2 ? (
-              <>
-          <div className="grid grid-cols-2 gap-2 mb-3">
-            <div>
-              <label className="block text-xs text-text-secondary mb-1">Было</label>
-              <select
-                value={cmpDayA?.day || ''}
-                onChange={(e) => setPhotoCmpA(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"
-              >
-                {[...photoDays].reverse().map((d) => (
-                  <option key={d.day} value={d.day}>
-                    {fmtDate(d.date)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-text-secondary mb-1">Стало</label>
-              <select
-                value={cmpDayB?.day || ''}
-                onChange={(e) => setPhotoCmpB(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"
-              >
-                {[...photoDays].reverse().map((d) => (
-                  <option key={d.day} value={d.day}>
-                    {fmtDate(d.date)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="space-y-3">
-            {ANGLES.map((a) => {
-              const pa = cmpDayA?.byAngle[a.key]
-              const pb = cmpDayB?.byAngle[a.key]
-              if (!pa && !pb) return null
-              const openPair = () =>
-                setFullscreen({
-                  label: a.label,
-                  a: pa
-                    ? { id: pa.id, caption: `Было · ${fmtDate(cmpDayA.date)}` }
-                    : null,
-                  b: pb
-                    ? { id: pb.id, caption: `Стало · ${fmtDate(cmpDayB.date)}` }
-                    : null,
-                })
-              return (
-                <div key={a.key}>
-                  <p className="text-[11px] text-text-secondary mb-1">
-                    {a.label}{' '}
-                    <span className="text-gray-400">· нажми, чтобы развернуть</span>
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {pa ? (
-                      <AuthImage
-                        src={clientsApi.photoFileUrl(pa.id)}
-                        className="aspect-[3/4] w-full object-cover rounded-xl"
-                        onClick={openPair}
-                      />
-                    ) : (
-                      <div className="aspect-[3/4] rounded-xl bg-gray-100 flex items-center justify-center text-xs text-gray-300">
-                        нет фото
-                      </div>
-                    )}
-                    {pb ? (
-                      <AuthImage
-                        src={clientsApi.photoFileUrl(pb.id)}
-                        className="aspect-[3/4] w-full object-cover rounded-xl"
-                        onClick={openPair}
-                      />
-                    ) : (
-                      <div className="aspect-[3/4] rounded-xl bg-gray-100 flex items-center justify-center text-xs text-gray-300">
-                        нет фото
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-              </>
-            ) : (
-              <p className="text-sm text-text-secondary py-3">
-                Сравнение фото «было — стало» появится здесь после следующего фотоотчёта.
-              </p>
-            )
-          ) : (
-            <>
+      {mainView && photoDays.length > 0 && (
+        <Fold
+          icon={<Camera className="w-5 h-5 text-primary" />}
+          title="Все фотоотчёты"
+          count={photoDays.length}
+        >
           <div className="space-y-3">
             {photoDays.map((d) => (
               <div key={d.day}>
@@ -1266,25 +1172,18 @@ export const ProgressPage = () => {
               </div>
             ))}
           </div>
-            </>
-          )}
-          <button
-            onClick={() => openPhotoForm(null)}
-            className="mt-3 w-full flex items-center justify-center gap-1.5 bg-gray-100 text-text-primary py-2.5 rounded-xl text-sm font-medium"
-          >
-            <Camera className="w-4 h-4" />
-            Новый фотоотчёт
-          </button>
         </Fold>
       )}
 
-      {/* ===== История впечатлений ===== */}
-      {feedback.length > 0 && (
+      {mainView && (
         <Fold
           icon={<MessageCircleHeart className="w-5 h-5 text-primary" />}
-          title="Мои впечатления"
+          title="Впечатления от тренировок"
           count={feedback.length}
         >
+          <p className="text-[13px] text-text-secondary mb-3">
+            Напиши Елене, как прошли тренировки: что понравилось, что было тяжело.
+          </p>
           <div className="space-y-2">
             {feedback.map((f) => (
               <div key={f.id} className="border border-gray-100 rounded-xl p-3">
@@ -1305,8 +1204,20 @@ export const ProgressPage = () => {
               </div>
             ))}
           </div>
+          <button
+            onClick={() => {
+              haptic.selection()
+              setShowFbForm(true)
+              window.scrollTo(0, 0)
+            }}
+            className="mt-3 w-full flex items-center justify-center gap-1.5 bg-[#EDF0E4] text-primary-dark py-3 rounded-xl text-sm font-semibold"
+          >
+            <Plus className="w-4 h-4" />
+            Написать впечатление
+          </button>
         </Fold>
       )}
+
 
       {/* Полноэкранный просмотр фото / пары «было-стало» (щипок — зум) */}
       {fullscreen && (
