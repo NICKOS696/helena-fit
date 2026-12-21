@@ -827,8 +827,8 @@ export const ProgressPage = () => {
         <Card className="!rounded-[20px]">
           <p className="text-[19px] font-bold text-text-primary mb-2">Новый отзыв</p>
           <p className="text-[13px] text-text-secondary mb-3">
-            Напиши пару строк: что получилось, что было трудно, как ты себя чувствуешь. Елена
-            прочитает.
+            Напиши пару строк о себе: самочувствие, настроение, сон, питание, тренировки.
+            Елена прочитает.
           </p>
           <textarea
             value={fbText}
@@ -1028,7 +1028,7 @@ export const ProgressPage = () => {
             [
               ['history', 'История замеров', measurements.length, <Ruler key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
               ['photos', 'Все фотоотчёты', photoDays.length, <Camera key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
-              ['feedback', 'Отзывы о тренировках', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
+              ['feedback', 'Отзывы и самочувствие', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
             ] as const
           ).map(([key, title, count, icon]) => (
             <button
@@ -1204,8 +1204,8 @@ export const ProgressPage = () => {
             </button>
           </div>
           <p className="text-sm text-text-secondary">
-            Твои записки после тренировок: что получилось, что было трудно, как ты себя
-            чувствуешь. Елена читает каждую.
+            Твои записки для Елены: как самочувствие и настроение, как сон и питание, что
+            получается и что даётся трудно. Елена читает каждую.
           </p>
           {feedback.length === 0 && (
             <div className="mx-auto mt-2 w-[78%] rotate-[-1.5deg] rounded-[6px] bg-[#F8EFD2] px-5 pt-7 pb-6 text-center shadow-[0_8px_18px_rgba(60,50,30,.10)] relative">
