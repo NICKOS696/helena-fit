@@ -3,7 +3,8 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { PassBlock } from '@/components/clients/PassBlock'
 import { clientName } from '@/lib/passes'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { adminClientsApi } from '@/lib/api'
+import { adminClientsApi, adminClientViewApi } from '@/lib/api'
+import { useAuth } from '@/providers/AuthProvider'
 import { AuthImage } from '@/components/AuthImage'
 import { ZoomableImage } from '@/components/ZoomableImage'
 import { ArrowLeft, Plus, Trash2, Users, Save, X, ChevronDown } from 'lucide-react'
@@ -81,6 +82,7 @@ export const ClientCardPage = () => {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const { role } = useAuth()
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(emptyForm())
   const [notesDraft, setNotesDraft] = useState<string | null>(null)
@@ -281,6 +283,27 @@ export const ClientCardPage = () => {
             клиент с {fmtDate(client.startedAt)}
           </p>
         </div>
+        {role !== 'MODERATOR' && client.status === 'ACTIVE' && (
+          <button
+            onClick={async () => {
+              // окно открываем сразу по нажатию, иначе браузер его заблокирует
+              const w = window.open('', '_blank')
+              try {
+                const res = await adminClientViewApi.issue(client.id)
+                const base = import.meta.env.VITE_APP_URL || `https://${window.location.hostname}`
+                const url = `${base}/cabinet#view=${res.data.token}`
+                if (w) w.location.href = url
+                else window.location.href = url
+              } catch {
+                w?.close()
+                alert('Не удалось открыть кабинет клиентки')
+              }
+            }}
+            className="text-xs text-primary-dark underline underline-offset-2 flex-shrink-0"
+          >
+            Кабинет глазами клиентки
+          </button>
+        )}
         {client.status === 'ACTIVE' && (
           <button
             onClick={() => {

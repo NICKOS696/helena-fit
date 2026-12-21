@@ -66,6 +66,8 @@ export const TelegramProvider = ({ children }: { children: React.ReactNode }) =>
   const [isLoading, setIsLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [hasError, setHasError] = useState(false)
+  // Владелец смотрит кабинет глазами клиентки (пропуск только для чтения из админки)
+  const [viewMode, setViewMode] = useState(false)
 
   useEffect(() => {
     const authenticate = async () => {
@@ -90,6 +92,22 @@ export const TelegramProvider = ({ children }: { children: React.ReactNode }) =>
         } finally {
           setIsLoading(false)
         }
+        return
+      }
+
+      // Режим просмотра из админки: пропуск приходит в адресе после #view=.
+      // Только вне Telegram — настоящий вход клиентки он никогда не подменяет.
+      const m = window.location.hash.match(/^#view=([\w.-]+)$/)
+      if (m) {
+        sessionStorage.setItem('viewToken', m[1])
+        window.history.replaceState(null, '', window.location.pathname)
+      }
+      const viewToken = sessionStorage.getItem('viewToken')
+      if (viewToken) {
+        localStorage.setItem('token', viewToken)
+        setViewMode(true)
+        setIsAuthenticated(true)
+        setIsLoading(false)
         return
       }
 
@@ -147,6 +165,11 @@ export const TelegramProvider = ({ children }: { children: React.ReactNode }) =>
 
   return (
     <TelegramContext.Provider value={{ user, isLoading, isAuthenticated }}>
+      {viewMode && (
+        <div className="sticky top-0 z-[90] bg-[#2F302B] text-white text-[12.5px] text-center py-1.5 px-3">
+          Просмотр кабинета клиентки · только чтение, изменить ничего нельзя
+        </div>
+      )}
       {children}
     </TelegramContext.Provider>
   )

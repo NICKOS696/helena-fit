@@ -214,6 +214,11 @@ export const analyticsApi = {
     api.delete(`/analytics/manual-payments/${id}`),
 }
 
+// Пропуск «посмотреть кабинет как клиентка» (только владелец, только чтение, 30 минут)
+export const adminClientViewApi = {
+  issue: (clientId: string) => api.post(`/admin/client-view/${clientId}`),
+}
+
 // Учётные записи панели (только владелец)
 export const adminStaffApi = {
   list: () => api.get('/admin/staff'),

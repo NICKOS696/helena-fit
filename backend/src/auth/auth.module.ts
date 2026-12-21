@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { ClientViewController } from './client-view.controller';
 import { TelegramStrategy } from './strategies/telegram.strategy';
 
 @Module({
@@ -21,7 +22,7 @@ import { TelegramStrategy } from './strategies/telegram.strategy';
       inject: [ConfigService],
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, ClientViewController],
   providers: [AuthService, JwtStrategy, TelegramStrategy],
   exports: [AuthService],
 })
