@@ -11,7 +11,10 @@ const client = (over: any) => ({
   ...over,
 });
 const planFor = async (clients: any[], now: string) => {
-  const prisma: any = { clientProfile: { findMany: async () => clients } };
+  const prisma: any = {
+    clientProfile: { findMany: async () => clients },
+    gymDayOff: { findMany: async () => [] },
+  };
   return new ClientRemindersService(prisma).plan(d(now));
 };
 

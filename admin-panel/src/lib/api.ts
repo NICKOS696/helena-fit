@@ -121,6 +121,9 @@ export const adminClientsApi = {
   mark: (userId: string) => api.post('/admin/clients', { userId }),
   card: (id: string) => api.get(`/admin/clients/${id}`),
   archive: (id: string) => api.patch(`/admin/clients/${id}/archive`),
+  // заметки тренера с датами
+  addNote: (id: string, text: string) => api.post(`/admin/clients/${id}/note-list`, { text }),
+  deleteNote: (id: string, noteId: string) => api.delete(`/admin/clients/${id}/note-list/${noteId}`),
   updateNotes: (id: string, notes: string) =>
     api.patch(`/admin/clients/${id}/notes`, { notes }),
   addMeasurement: (id: string, data: any) =>
@@ -166,6 +169,9 @@ export const adminPassesApi = {
   // kind: FROZEN — заморозка клиентки (тратится), GIFT — без списания, MISSED — пропуск, '' — снять отметку
   setMark: (clientId: string, date: string, kind: string) =>
     api.put(`/admin/client-passes/${clientId}/marks`, { date, kind }),
+  // Выходные зала: день закрыт для всех клиенток
+  addDayOff: (date: string, note?: string) => api.put('/admin/client-passes/days-off', { date, note }),
+  removeDayOff: (date: string) => api.delete(`/admin/client-passes/days-off/${date}`),
 }
 
 export const uploadApi = {

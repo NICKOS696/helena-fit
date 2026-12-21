@@ -13,7 +13,7 @@ import {
   todayIso,
 } from './pass-schedule';
 
-const MARK_KINDS: MarkKind[] = ['FROZEN', 'GIFT', 'MISSED'];
+const TRAINER_MARKS: MarkKind[] = ['FROZEN', 'GIFT', 'MISSED'];
 
 export interface CreatePassInput {
   total: number;
@@ -31,18 +31,24 @@ export interface CreatePassInput {
 export class ClientPassesService {
   constructor(private prisma: PrismaService) {}
 
-  private marksMap(marks: { date: string; kind: string }[]) {
+  /**
+   * Отметки клиентки + выходные зала. Выходной важнее личной отметки: если клиентка
+   * заморозила день, а зал потом закрыли, её заморозка не тратится.
+   */
+  private marksMap(marks: { date: string; kind: string }[], daysOff: { date: string }[] = []) {
     const m: Record<string, MarkKind> = {};
     for (const x of marks) m[x.date] = x.kind as MarkKind;
+    for (const d of daysOff) m[d.date] = 'OFF';
     return m;
   }
 
   private async load(clientId: string) {
-    const [passes, marks] = await Promise.all([
+    const [passes, marks, daysOff] = await Promise.all([
       this.prisma.clientPass.findMany({ where: { clientId } }),
       this.prisma.clientSessionMark.findMany({ where: { clientId } }),
+      this.prisma.gymDayOff.findMany(),
     ]);
-    return { passes, marks: this.marksMap(marks) };
+    return { passes, marks: this.marksMap(marks, daysOff) };
   }
 
   private view(passes: any[], marks: Record<string, MarkKind>, now = new Date()) {
@@ -91,11 +97,12 @@ export class ClientPassesService {
     // два одновременных запроса на разные дни не смогут оба пройти проверку.
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM client_profiles WHERE id = ${profile.id} FOR UPDATE`;
-      const [passes, markRows] = await Promise.all([
+      const [passes, markRows, daysOff] = await Promise.all([
         tx.clientPass.findMany({ where: { clientId: profile.id } }),
         tx.clientSessionMark.findMany({ where: { clientId: profile.id } }),
+        tx.gymDayOff.findMany(),
       ]);
-      const marks = this.marksMap(markRows);
+      const marks = this.marksMap(markRows, daysOff);
       const now = new Date();
       const s = summarize(passes as PassInput[], marks, todayIso(now));
       const session = s.sessions.find((x) => x.date === date);
@@ -171,15 +178,17 @@ export class ClientPassesService {
         sessionMarks: true,
       },
     });
+    const daysOff = await this.prisma.gymDayOff.findMany({ orderBy: { date: 'asc' } });
     const now = new Date();
     return {
       today: todayIso(now),
+      daysOff: daysOff.map((d) => ({ date: d.date, note: d.note })),
       clients: clients.map((c) => ({
         id: c.id,
         displayName: c.displayName,
         fullName: (c.questionnaire as any)?.fullName || null,
         user: c.user,
-        ...this.view(c.passes, this.marksMap(c.sessionMarks), now),
+        ...this.view(c.passes, this.marksMap(c.sessionMarks, daysOff), now),
       })),
     };
   }
@@ -226,13 +235,16 @@ export class ClientPassesService {
   async setMark(clientId: string, date: string, kind: string | null) {
     await this.clientOr404(clientId);
     if (!isIsoDate(date)) throw new BadRequestException('Неверная дата');
+    if (await this.prisma.gymDayOff.findUnique({ where: { date } })) {
+      throw new BadRequestException('В этот день выходной зала. Сначала уберите выходной');
+    }
     if (kind === null || kind === '') {
       await this.prisma.clientSessionMark.deleteMany({
         where: { clientId, date },
       });
       return this.getClientPass(clientId);
     }
-    if (!MARK_KINDS.includes(kind as MarkKind)) {
+    if (!TRAINER_MARKS.includes(kind as MarkKind)) {
       throw new BadRequestException('Неизвестная отметка');
     }
     const { passes, marks } = await this.load(clientId);
@@ -249,5 +261,30 @@ export class ClientPassesService {
       update: { kind, byTrainer: true },
     });
     return this.getClientPass(clientId);
+  }
+
+  // ===== Выходные зала =====
+
+  async listDaysOff() {
+    const rows = await this.prisma.gymDayOff.findMany({ orderBy: { date: 'asc' } });
+    return rows.map((d) => ({ date: d.date, note: d.note }));
+  }
+
+  /** Отметить день выходным для всех: тренировки этого дня переносятся в конец абонементов */
+  async addDayOff(date: string, note?: string | null) {
+    if (!isIsoDate(date)) throw new BadRequestException('Неверная дата');
+    const text = (note || '').trim().slice(0, 80) || null;
+    await this.prisma.gymDayOff.upsert({
+      where: { date },
+      create: { date, note: text },
+      update: { note: text },
+    });
+    return this.listDaysOff();
+  }
+
+  async removeDayOff(date: string) {
+    if (!isIsoDate(date)) throw new BadRequestException('Неверная дата');
+    await this.prisma.gymDayOff.deleteMany({ where: { date } });
+    return this.listDaysOff();
   }
 }

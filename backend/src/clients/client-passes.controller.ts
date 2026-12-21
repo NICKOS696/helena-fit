@@ -19,6 +19,7 @@ import {
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -68,6 +69,16 @@ class CreatePassDto {
   freezes?: number;
 }
 
+class DayOffDto {
+  @Matches(ISO)
+  date: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  note?: string;
+}
+
 class MarkDto {
   @Matches(ISO)
   date: string;
@@ -109,6 +120,22 @@ export class AdminPassesController {
   @Get('overview')
   async overview() {
     return this.passes.overview();
+  }
+
+  // Выходные зала — общие для всех клиенток. Стоят выше маршрутов с :clientId.
+  @Get('days-off')
+  async daysOff() {
+    return this.passes.listDaysOff();
+  }
+
+  @Put('days-off')
+  async addDayOff(@Body() dto: DayOffDto) {
+    return this.passes.addDayOff(dto.date, dto.note);
+  }
+
+  @Delete('days-off/:date')
+  async removeDayOff(@Param('date') date: string) {
+    return this.passes.removeDayOff(date);
   }
 
   @Get(':clientId')

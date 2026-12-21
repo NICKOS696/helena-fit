@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
   CalendarClock,
+  Sun,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -25,7 +26,7 @@ import { pluralize } from '@/utils/plural'
 // Ник Елены в Telegram для кнопки «Написать Елене». Пусто — кнопка не показывается.
 const ELENA_USERNAME = 'Readytowinnow'
 
-type St = 'done' | 'plan' | 'frozen' | 'gift' | 'missed'
+type St = 'done' | 'plan' | 'frozen' | 'gift' | 'missed' | 'off'
 interface Session {
   date: string
   st: St
@@ -240,6 +241,7 @@ export const CabinetPage = () => {
     plan: 'bg-[#EDF0E4] text-primary-dark font-bold shadow-[inset_0_0_0_1px_#DCE3CC]',
     frozen: 'bg-[#E2EEF6] text-[#2F6088] font-bold',
     missed: 'bg-[#F6E6DC] text-[#A8623C] font-bold',
+    off: 'bg-[#FBF0D2] text-[#96711F] font-bold border border-dashed border-[#DDBE73]',
   }
   const tileIcon = (st: string) =>
     st === 'done' ? (
@@ -248,6 +250,8 @@ export const CabinetPage = () => {
       <Dumbbell className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : st === 'frozen' ? (
       <Snowflake className="w-3.5 h-3.5" strokeWidth={2.2} />
+    ) : st === 'off' ? (
+      <Sun className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : (
       <X className="w-3.5 h-3.5" strokeWidth={2.6} />
     )
@@ -333,7 +337,8 @@ export const CabinetPage = () => {
                 </span>
               )}
             </span>
-            <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+            <span className="h-7 pl-3 pr-1.5 rounded-full bg-white/20 flex items-center gap-0.5 shrink-0 text-[13px] font-medium">
+              Подробнее
               <ChevronRight className="w-4 h-4" />
             </span>
           </button>
@@ -621,6 +626,12 @@ export const CabinetPage = () => {
             )}
             {sheet.st === 'frozen' && sheetDate < today && (
               <p className="text-sm text-text-secondary">День заморожен.</p>
+            )}
+            {sheet.st === 'off' && (
+              <p className="text-sm text-text-secondary">
+                В этот день тренировок нет, это выходной. Тренировка не сгорела и заморозка не
+                потрачена: она перенесена в конец абонемента.
+              </p>
             )}
             {sheet.st === 'gift' && (
               <p className="text-sm text-text-secondary">День заморожен Еленой, ваша заморозка не потрачена.</p>

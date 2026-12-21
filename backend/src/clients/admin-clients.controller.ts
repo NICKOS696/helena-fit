@@ -36,6 +36,12 @@ class NotesDto {
   notes: string;
 }
 
+class NoteDto {
+  @IsString()
+  @MaxLength(2000)
+  text: string;
+}
+
 // Кабинет тренера: управление клиентами (только админ)
 @Controller('admin/clients')
 @UseGuards(JwtAuthGuard, AdminGuard)
@@ -65,6 +71,16 @@ export class AdminClientsController {
   @Patch(':id/notes')
   async notes(@Param('id') id: string, @Body() dto: NotesDto) {
     return this.clientsService.updateNotes(id, dto.notes);
+  }
+
+  @Post(':id/note-list')
+  async addNote(@Param('id') id: string, @Body() dto: NoteDto) {
+    return this.clientsService.addNote(id, dto.text);
+  }
+
+  @Delete(':id/note-list/:noteId')
+  async deleteNote(@Param('id') id: string, @Param('noteId') noteId: string) {
+    return this.clientsService.deleteNote(id, noteId);
   }
 
   @Patch(':id/name')

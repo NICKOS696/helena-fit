@@ -1,6 +1,6 @@
 // Общие мелочи для экранов тренера: даты-строки YYYY-MM-DD, имена, деньги.
 
-export type SessionState = 'done' | 'plan' | 'frozen' | 'gift' | 'missed'
+export type SessionState = 'done' | 'plan' | 'frozen' | 'gift' | 'missed' | 'off'
 export interface Session {
   date: string
   st: SessionState

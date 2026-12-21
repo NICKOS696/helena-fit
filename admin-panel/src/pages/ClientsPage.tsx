@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight, CreditCard, Search } from 'lucide-react'
+import { CalendarOff, Check, ChevronLeft, ChevronRight, CreditCard, Search } from 'lucide-react'
 import clsx from 'clsx'
 import { adminClientsApi, adminPassesApi, adminUsersApi } from '@/lib/api'
 import {
@@ -18,6 +18,7 @@ import {
 } from '@/lib/passes'
 import { PaySheet } from '@/components/clients/PaySheet'
 import { DaySheet } from '@/components/clients/DaySheet'
+import { DayOff, DaysOffSheet } from '@/components/clients/DaysOffSheet'
 
 const HERO = 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)'
 const CARD = 'bg-white rounded-[20px] shadow-[0_1px_2px_rgba(60,50,30,.04),0_6px_20px_rgba(60,50,30,.06)]'
@@ -28,6 +29,7 @@ const ST_PILL: Record<string, [string, string]> = {
   missed: ['не пришла', 'bg-[#EFEDE7] text-[#6f6d65]'],
   frozen: ['заморозка', 'bg-[#E2EEF6] text-[#2F6088]'],
   gift: ['заморозка', 'bg-[#E2EEF6] text-[#2F6088]'],
+  off: ['выходной', 'bg-[#FBF0D2] text-[#96711F]'],
 }
 
 // Отчёты клиентки: когда были последние замеры и фото и не прошёл ли срок.
@@ -83,6 +85,8 @@ export const ClientsPage = () => {
   const [onlyLate, setOnlyLate] = useState(false)
   const [pay, setPay] = useState<any>(null)
   const [mark, setMark] = useState<{ c: any; s: Session } | null>(null)
+  // Выходные зала: null — закрыто, строка — открыто с этой датой ('' — без даты)
+  const [offSheet, setOffSheet] = useState<string | null>(null)
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(search.trim()), 350)
@@ -105,6 +109,7 @@ export const ClientsPage = () => {
 
   const today: string = ovData?.data?.today || ''
   const clients: any[] = useMemo(() => ovData?.data?.clients || [], [ovData])
+  const daysOff: DayOff[] = useMemo(() => ovData?.data?.daysOff || [], [ovData])
   const all: any[] = listData?.data || []
   const archived = all.filter((c) => c.status !== 'ACTIVE')
   const clientUserIds = new Set(all.filter((c) => c.status === 'ACTIVE').map((c) => c.user?.id))
@@ -167,6 +172,14 @@ export const ClientsPage = () => {
           }}
         />
       )}
+      {offSheet !== null && (
+        <DaysOffSheet
+          daysOff={daysOff}
+          initialDate={offSheet || undefined}
+          onClose={() => setOffSheet(null)}
+          onChanged={refresh}
+        />
+      )}
       {mark && (
         <DaySheet
           clientId={mark.c.id}
@@ -197,6 +210,15 @@ export const ClientsPage = () => {
               ? 'Все отмечены сами. Кто-то не пришёл? Нажмите на неё.'
               : 'Нажмите на клиентку, чтобы заморозить день или отметить.'}
           </p>
+          {view.date >= today && (
+            <button
+              onClick={() => setOffSheet(view.date)}
+              className="mt-2 inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-dark"
+            >
+              <CalendarOff className="w-4 h-4" />
+              {daysOff.some((d) => d.date === view.date) ? 'Это выходной для всех' : 'Сделать этот день выходным для всех'}
+            </button>
+          )}
         </div>
         <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
           {rows.length === 0 && <p className="p-4 text-sm text-gray-500">Никого нет</p>}
@@ -343,6 +365,25 @@ export const ClientsPage = () => {
             </>
           )}
         </span>
+      </button>
+
+      {/* Выходные зала */}
+      <button
+        onClick={() => setOffSheet('')}
+        className={clsx(CARD, 'w-full flex items-center gap-3 px-4 py-3.5 text-left')}
+      >
+        <CalendarOff className="w-5 h-5 text-primary-dark shrink-0" strokeWidth={1.9} />
+        <span className="flex-1 min-w-0">
+          <span className="block font-semibold text-gray-900">Выходные дни</span>
+          <span className="block text-[13.5px] text-gray-500 truncate">
+            {(() => {
+              const up = daysOff.filter((d) => d.date >= today)
+              if (!up.length) return 'Праздник, зал закрыт или вас нет: отметьте день у всех сразу'
+              return `Ближайший: ${fmtShort(up[0].date)}${up[0].note ? `, ${up[0].note}` : ''}${up.length > 1 ? ` · ещё ${up.length - 1}` : ''}`
+            })()}
+          </span>
+        </span>
+        <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
       </button>
 
       {/* Пора продлить */}

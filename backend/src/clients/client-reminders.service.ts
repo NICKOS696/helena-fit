@@ -167,6 +167,8 @@ export class ClientRemindersService implements OnModuleInit, OnModuleDestroy {
       },
     });
     const todayStr = todayIso(now);
+    // выходные зала сдвигают конец абонемента так же, как в кабинете
+    const daysOff = await this.prisma.gymDayOff.findMany();
 
     const out: Planned[] = [];
     for (const c of clients) {
@@ -179,6 +181,7 @@ export class ClientRemindersService implements OnModuleInit, OnModuleDestroy {
       if (passes.length) {
         const marks: Record<string, MarkKind> = {};
         for (const m of (c as any).sessionMarks || []) marks[m.date] = m.kind;
+        for (const d of daysOff) marks[d.date] = 'OFF';
         const s = summarize(passes, marks, todayStr);
         if (
           s.left > 0 &&

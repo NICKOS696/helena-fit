@@ -4,8 +4,9 @@
 export const TZ_OFFSET_HOURS = 5; // Ташкент, UTC+5, без перехода на летнее время
 export const FREEZE_DEADLINE_HOURS = 2; // заморозить можно не позже чем за 2 часа
 
-export type MarkKind = 'FROZEN' | 'GIFT' | 'MISSED';
-export type SessionState = 'done' | 'plan' | 'frozen' | 'gift' | 'missed';
+// OFF — выходной зала (общий для всех): ставится не отметкой клиентки, а списком выходных
+export type MarkKind = 'FROZEN' | 'GIFT' | 'MISSED' | 'OFF';
+export type SessionState = 'done' | 'plan' | 'frozen' | 'gift' | 'missed' | 'off';
 
 export interface PassInput {
   id: string;
@@ -51,7 +52,7 @@ export const sortPasses = <T extends PassInput>(passes: T[]): T[] =>
 
 /**
  * Все дни тренировок по всем абонементам подряд.
- * Заморозка (своя или от тренера) занятием не считается и сдвигает конец абонемента;
+ * Заморозка (своя или от тренера) и выходной зала занятием не считаются и сдвигают конец абонемента;
  * пропуск занятие сжигает. Следующий абонемент начинается не раньше, чем кончится предыдущий.
  */
 export function buildSchedule(
@@ -72,8 +73,9 @@ export function buildSchedule(
       if (p.days.includes(d.getUTCDay())) {
         const k = toIso(d);
         const m = marks[k];
-        if (m === 'FROZEN' || m === 'GIFT') {
-          out.push({ date: k, st: m === 'FROZEN' ? 'frozen' : 'gift', passId: p.id, pi });
+        if (m === 'FROZEN' || m === 'GIFT' || m === 'OFF') {
+          const st = m === 'FROZEN' ? 'frozen' : m === 'GIFT' ? 'gift' : 'off';
+          out.push({ date: k, st, passId: p.id, pi });
         } else {
           n++;
           out.push({

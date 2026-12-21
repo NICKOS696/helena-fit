@@ -10,6 +10,7 @@ const NOW: Record<SessionState, string> = {
   missed: 'пропуск, тренировка списана',
   frozen: 'день заморожен клиенткой',
   gift: 'день заморожен вами, без списания',
+  off: 'выходной для всех',
 }
 
 interface Props {
@@ -42,6 +43,13 @@ export const DaySheet = ({ clientId, name, date, st, freezesLeft, onClose, onSav
         <p className="text-sm text-gray-600 pb-1">
           {name} · сейчас: {NOW[st]}
         </p>
+        {st === 'off' ? (
+          <p className="text-sm text-gray-600">
+            В этот день выходной для всех. Тренировка не сгорела и заморозка не потрачена: она
+            перенесена в конец абонемента. Убрать выходной можно на экране «Клиенты» → «Выходные дни».
+          </p>
+        ) : (
+        <>
         <button
           disabled={mark.isPending}
           onClick={() => mark.mutate('')}
@@ -73,6 +81,8 @@ export const DaySheet = ({ clientId, name, date, st, freezesLeft, onClose, onSav
         <p className="text-[13px] text-gray-500">
           При заморозке тренировка не сгорает, а переносится в конец абонемента.
         </p>
+        </>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button onClick={onClose} className={`${btn} bg-[#F1EEE7] text-gray-900`}>
           Закрыть

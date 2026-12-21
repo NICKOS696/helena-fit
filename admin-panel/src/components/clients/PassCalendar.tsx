@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Dumbbell, Snowflake, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Snowflake, Sun, X } from 'lucide-react'
 import clsx from 'clsx'
 import { MONTHS, Session, fmtDay, parts } from '@/lib/passes'
 
@@ -8,6 +8,7 @@ const TILE: Record<string, string> = {
   plan: 'bg-[#EDF0E4] text-primary-dark font-bold shadow-[inset_0_0_0_1px_#DCE3CC]',
   frozen: 'bg-[#E2EEF6] text-[#2F6088] font-bold',
   missed: 'bg-[#F6E6DC] text-[#A8623C] font-bold',
+  off: 'bg-[#FBF0D2] text-[#96711F] font-bold border border-dashed border-[#DDBE73]',
 }
 
 // Календарь абонемента — тот же вид, что у клиентки в боте
@@ -40,6 +41,8 @@ export const PassCalendar = ({
       <Dumbbell className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : st === 'frozen' ? (
       <Snowflake className="w-3.5 h-3.5" strokeWidth={2.2} />
+    ) : st === 'off' ? (
+      <Sun className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : (
       <X className="w-3.5 h-3.5" strokeWidth={2.6} />
     )

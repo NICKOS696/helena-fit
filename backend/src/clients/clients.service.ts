@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMeasurementDto } from './dto/measurement.dto';
 import { join, resolve } from 'path';
@@ -241,10 +246,28 @@ export class ClientsService {
         },
         measurements: { orderBy: { date: 'desc' }, take: 500 },
         feedback: { orderBy: { createdAt: 'desc' }, take: 100 },
+        trainerNotes: { orderBy: { createdAt: 'desc' }, take: 300 },
       },
     });
     if (!profile) throw new NotFoundException('Клиент не найден');
     return profile;
+  }
+
+  /** Новая заметка тренера — с датой, когда её записали */
+  async addNote(profileId: string, text: string) {
+    await this.getClientOr404(profileId);
+    const clean = text.trim().slice(0, 2000);
+    if (!clean) throw new BadRequestException('Пустая заметка');
+    return this.prisma.clientNote.create({ data: { clientId: profileId, text: clean } });
+  }
+
+  async deleteNote(profileId: string, noteId: string) {
+    const note = await this.prisma.clientNote.findFirst({
+      where: { id: noteId, clientId: profileId },
+    });
+    if (!note) throw new NotFoundException('Заметка не найдена');
+    await this.prisma.clientNote.delete({ where: { id: note.id } });
+    return { ok: true };
   }
 
   async addMeasurementByTrainer(profileId: string, dto: CreateMeasurementDto) {

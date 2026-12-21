@@ -24,6 +24,14 @@ describe('pass schedule', () => {
     expect(s.done + s.left).toBe(12);
   });
 
+  it('gym day off: not a session, no freeze spent, end moves', () => {
+    const s = summarize([pass()], { '2026-12-15': 'OFF', '2026-12-24': 'OFF' }, '2026-12-21');
+    expect(s.sessions.filter((x) => x.st === 'off')).toHaveLength(2);
+    expect(s.freezesLeft).toBe(2);
+    expect(s.end).toBe('2026-12-31');
+    expect(s.done + s.left).toBe(12);
+  });
+
   it('trainer gift freeze does not spend a freeze; missed burns a session', () => {
     const s = summarize([pass()], { '2026-12-15': 'GIFT', '2026-12-17': 'MISSED' }, '2026-12-21');
     expect(s.freezesLeft).toBe(2);

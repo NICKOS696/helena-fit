@@ -430,8 +430,23 @@ model ClientProfile {
   reminders    ClientReminder[]
   passes       ClientPass[]
   sessionMarks ClientSessionMark[]
+  trainerNotes ClientNote[]
 
   @@map("client_profiles")
+}
+
+// Заметка тренера о клиентке с датой. Клиентка их не видит.
+// (Старое поле notes в профиле — одна общая заметка без даты, оставлено как есть.)
+model ClientNote {
+  id        String   @id @default(uuid())
+  clientId  String
+  text      String
+  createdAt DateTime @default(now())
+
+  client ClientProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_notes")
 }
 
 enum ClientStatus {
@@ -577,6 +592,16 @@ model ClientPass {
 
   @@index([clientId])
   @@map("client_passes")
+}
+
+// Выходной зала (праздник, зал закрыт): день для всех клиенток. Тренировка в этот
+// день не сгорает и заморозку не тратит — переносится в конец абонемента.
+model GymDayOff {
+  date      String   @id // YYYY-MM-DD
+  note      String? // «Новый год», «ремонт» — необязательно
+  createdAt DateTime @default(now())
+
+  @@map("gym_days_off")
 }
 
 // Отметка на день тренировки. Нет отметки = обычная тренировка
