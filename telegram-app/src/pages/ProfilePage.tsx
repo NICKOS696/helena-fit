@@ -107,7 +107,7 @@ export const ProfilePage = () => {
               Профиль
             </button>
           )}
-          <h1 className="text-2xl font-bold text-text-primary">{SUB_TITLES[sub] || 'Профиль'}</h1>
+          <h1 className="text-[21px] font-semibold text-text-primary">{SUB_TITLES[sub] || 'Профиль'}</h1>
         </>
       )}
 

@@ -674,7 +674,7 @@ export const ProgressPage = () => {
           className="flex items-center gap-1 text-sm text-text-secondary"
         >
           <ArrowLeft className="w-4 h-4" />
-          {sub ? 'Мои результаты' : 'Кабинет'}
+          {sub ? 'Мои результаты' : 'Мой кабинет'}
         </button>
       )}
 

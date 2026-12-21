@@ -36,11 +36,11 @@ const waterActivityBonus: Record<Activity, number> = {
 const STORAGE_KEY = 'kbju_calculator_v1'
 
 const activityOptions: { value: Activity; label: string }[] = [
-  { value: 1.2, label: 'Минимальная (сидячая работа)' },
-  { value: 1.375, label: 'Лёгкая (тренировки 1–3 раза/нед)' },
-  { value: 1.55, label: 'Средняя (3–5 раз/нед)' },
-  { value: 1.725, label: 'Высокая (6–7 раз/нед)' },
-  { value: 1.9, label: 'Очень высокая (спортсмен)' },
+  { value: 1.2, label: 'Минимальная, сидячая работа' },
+  { value: 1.375, label: 'Лёгкая, 1–3 раза в неделю' },
+  { value: 1.55, label: 'Средняя, 3–5 раз в неделю' },
+  { value: 1.725, label: 'Высокая, 6–7 раз в неделю' },
+  { value: 1.9, label: 'Очень высокая, спортсмен' },
 ]
 
 const goalOptions: { value: Goal; label: string; multiplier: number }[] = [
@@ -111,6 +111,16 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
     } catch {}
   }
 
+  // Общий вид полей и переключателей — как в формах кабинета
+  const field =
+    'w-full h-11 px-3.5 bg-[#F3F1EB] rounded-[13px] text-[16px] text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+  const seg = (active: boolean) =>
+    `flex-1 rounded-[10px] text-[13px] whitespace-nowrap transition-colors ${
+      active
+        ? 'bg-white text-text-primary font-semibold shadow-[0_1px_3px_rgba(60,50,30,.12)]'
+        : 'text-[#7C7B73] font-medium'
+    }`
+
   return (
     <Card className="!p-0 !rounded-[20px] overflow-hidden">
       {!bare && (
@@ -121,7 +131,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
       >
         <Calculator className="w-[20px] h-[20px] text-[#5A6447] shrink-0" strokeWidth={1.9} />
         <span className="flex-1 min-w-0">
-          <span className="block font-bold text-text-primary">Калькулятор КБЖУ</span>
+          <span className="block font-semibold text-text-primary">Калькулятор КБЖУ</span>
           {!open && (
             <span className="block text-[13px] text-text-secondary">
               Дневная норма калорий и воды
@@ -141,7 +151,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
         <form onSubmit={calculate} className={`px-4 pb-4 space-y-3.5 ${bare ? 'pt-4' : 'pt-1'}`}>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label className="block text-[12.5px] text-text-secondary mb-1.5">
                 Возраст
               </label>
               <input
@@ -151,32 +161,24 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                 max="100"
                 value={form.age}
                 onChange={(e) => setForm({ ...form, age: e.target.value })}
-                className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-text-primary focus:outline-none focus:border-primary focus:bg-white transition-colors"
+                className={field}
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">Пол</label>
-              <div className="flex h-11 p-1 bg-gray-100 rounded-xl">
+              <label className="block text-[12.5px] text-text-secondary mb-1.5">Пол</label>
+              <div className="flex h-11 p-[3px] gap-[3px] bg-[#F3F1EB] rounded-[13px]">
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, gender: 'female' })}
-                  className={`flex-1 rounded-lg text-sm font-medium transition-colors ${
-                    form.gender === 'female'
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'text-text-secondary'
-                  }`}
+                  className={seg(form.gender === 'female')}
                 >
                   Жен
                 </button>
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, gender: 'male' })}
-                  className={`flex-1 rounded-lg text-sm font-medium transition-colors ${
-                    form.gender === 'male'
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'text-text-secondary'
-                  }`}
+                  className={seg(form.gender === 'male')}
                 >
                   Муж
                 </button>
@@ -186,7 +188,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label className="block text-[12.5px] text-text-secondary mb-1.5">
                 Вес (кг)
               </label>
               <input
@@ -197,12 +199,12 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                 max="300"
                 value={form.weight}
                 onChange={(e) => setForm({ ...form, weight: e.target.value })}
-                className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-text-primary focus:outline-none focus:border-primary focus:bg-white transition-colors"
+                className={field}
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label className="block text-[12.5px] text-text-secondary mb-1.5">
                 Рост (см)
               </label>
               <input
@@ -212,14 +214,14 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                 max="250"
                 value={form.height}
                 onChange={(e) => setForm({ ...form, height: e.target.value })}
-                className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-text-primary focus:outline-none focus:border-primary focus:bg-white transition-colors"
+                className={field}
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">
+            <label className="block text-[12.5px] text-text-secondary mb-1.5">
               Уровень активности
             </label>
             <div className="relative">
@@ -228,7 +230,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
               onChange={(e) =>
                 setForm({ ...form, activity: parseFloat(e.target.value) as Activity })
               }
-              className="w-full h-11 px-3 bg-white border border-gray-300 rounded-xl text-text-primary focus:outline-none focus:border-primary"
+              className="w-full h-11 pl-3.5 pr-9 bg-[#F3F1EB] rounded-[13px] text-[15px] text-text-primary truncate appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30"
             >
               {activityOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -236,22 +238,19 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                 </option>
               ))}
             </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-text-secondary" />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">Цель</label>
-            <div className="grid grid-cols-3 h-11 p-1 bg-gray-100 rounded-xl">
+            <label className="block text-[12.5px] text-text-secondary mb-1.5">Цель</label>
+            <div className="grid grid-cols-3 h-11 p-[3px] gap-[3px] bg-[#F3F1EB] rounded-[13px]">
               {goalOptions.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => setForm({ ...form, goal: opt.value })}
-                  className={`rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors ${
-                    form.goal === opt.value
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'text-text-secondary'
-                  }`}
+                  className={seg(form.goal === opt.value)}
                 >
                   {opt.label}
                 </button>
@@ -261,7 +260,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
 
           <button
             type="submit"
-            className="w-full bg-primary text-white py-3 rounded-xl font-semibold active:scale-[0.98] transition-transform"
+            className="w-full bg-primary text-white py-[13px] rounded-[14px] text-[15px] font-medium active:scale-[0.98] transition-transform"
           >
             Рассчитать
           </button>
@@ -269,10 +268,10 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
           {result && (
             <div className="mt-4">
               {/* Тот же стиль, что блок КБЖУ в рецепте */}
-              <div className="bg-gray-50 border border-gray-100 rounded-xl p-4">
+              <div className="bg-[#F6F4EF] rounded-2xl p-4">
                 <div className="flex items-baseline justify-between mb-3">
                   <span className="text-sm text-text-secondary">Калорийность</span>
-                  <span className="text-2xl font-bold text-text-primary">
+                  <span className="text-[26px] leading-none font-bold text-text-primary tabular-nums">
                     {result.calories}{' '}
                     <span className="text-base font-medium text-text-secondary">ккал</span>
                   </span>
@@ -287,7 +286,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                       }}
                     />
                     <div
-                      className="bg-amber-400"
+                      className="bg-[#D9B46A]"
                       style={{
                         width: `${(result.fat / (result.protein + result.fat + result.carbs)) * 100}%`,
                       }}
@@ -307,16 +306,16 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                       <span className="w-2 h-2 rounded-full bg-primary" />
                       Белки
                     </div>
-                    <div className="text-base font-bold text-text-primary">
+                    <div className="text-[15px] font-semibold text-text-primary tabular-nums">
                       {result.protein} г
                     </div>
                   </div>
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1.5 text-xs text-text-secondary mb-0.5">
-                      <span className="w-2 h-2 rounded-full bg-amber-400" />
+                      <span className="w-2 h-2 rounded-full bg-[#D9B46A]" />
                       Жиры
                     </div>
-                    <div className="text-base font-bold text-text-primary">
+                    <div className="text-[15px] font-semibold text-text-primary tabular-nums">
                       {result.fat} г
                     </div>
                   </div>
@@ -325,7 +324,7 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
                       <span className="w-2 h-2 rounded-full bg-[#C4936F]" />
                       Углеводы
                     </div>
-                    <div className="text-base font-bold text-text-primary">
+                    <div className="text-[15px] font-semibold text-text-primary tabular-nums">
                       {result.carbs} г
                     </div>
                   </div>
@@ -334,34 +333,23 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
 
               {/* Норма воды */}
               {result.water > 0 && (
-                <div className="mt-3 bg-sky-50 rounded-xl p-3 flex items-center gap-3">
-                  <span className="text-xl" aria-hidden>💧</span>
-                  <div className="flex-1">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm text-text-secondary">Норма воды</span>
-                      <span className="text-lg font-bold text-sky-600">
-                        {result.water.toLocaleString('ru-RU')} л
-                        <span className="text-xs font-medium text-text-secondary">/день</span>
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-text-secondary/80 mt-0.5">
-                      с учётом активности, без учёта чая и кофе
-                    </p>
+                <div className="mt-2.5 bg-[#F6F4EF] rounded-2xl px-4 py-3">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-sm text-text-secondary">Вода в день</span>
+                    <span className="text-[17px] font-semibold text-text-primary tabular-nums">
+                      {result.water.toLocaleString('ru-RU')} л
+                    </span>
                   </div>
+                  <p className="text-[12px] text-[#A8A69D] mt-0.5">
+                    с учётом активности, без чая и кофе
+                  </p>
                 </div>
               )}
 
-              <div className="mt-3 text-center space-y-1">
-                <p className="text-xs text-text-secondary">
-                  BMR: <span className="font-semibold text-text-primary">{result.bmr} ккал</span>
-                </p>
-                <p className="text-xs text-text-secondary">
-                  Расчёт по формуле Миффлина–Сан Жеора
-                </p>
-                <p className="text-[11px] text-text-secondary/70 italic">
-                  Результат носит рекомендательный характер
-                </p>
-              </div>
+              <p className="mt-3 text-[12px] leading-snug text-[#A8A69D]">
+                Базовый обмен {result.bmr} ккал. Расчёт по формуле Миффлина–Сан Жеора, результат
+                носит рекомендательный характер.
+              </p>
             </div>
           )}
         </form>

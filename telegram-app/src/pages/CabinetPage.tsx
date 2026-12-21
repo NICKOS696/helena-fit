@@ -192,7 +192,7 @@ export const CabinetPage = () => {
             className="inline-flex items-center gap-1 text-primary-dark font-semibold text-[15px]"
           >
             <ChevronLeft className="w-[18px] h-[18px]" />
-            Кабинет
+            Мой кабинет
           </button>
         )}
         <h1 className="text-2xl font-bold text-text-primary">Мои оплаты</h1>

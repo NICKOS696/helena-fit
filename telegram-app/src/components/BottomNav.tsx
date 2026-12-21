@@ -25,7 +25,7 @@ export const BottomNav = () => {
   const showCabinet = !!isClient;
   const showCourse = !showCabinet && (isPreviewUser() || import.meta.env.DEV);
   const center = showCabinet
-    ? { to: "/cabinet", label: "Кабинет" }
+    ? { to: "/cabinet", label: "Мой кабинет" }
     : showCourse
       ? { to: "/course", label: "Курс" }
       : null;
@@ -55,7 +55,7 @@ export const BottomNav = () => {
                     </span>
                     <span
                       className={clsx(
-                        "text-[11px]",
+                        "text-[11px] whitespace-nowrap",
                         isActive
                           ? "font-semibold text-primary-dark"
                           : "text-text-secondary",
