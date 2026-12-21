@@ -1,9 +1,14 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 
-// Разделы, которые менять может только владелец (роль ADMIN): контент,
-// рассылки и загрузка файлов. Остальным ролям (тренер) — только просмотр.
-const OWNER_ONLY_WRITE =
-  /^\/api\/(admin\/(workouts|workout-collections|recipes|news|ingredients|broadcast)|upload)(\/|$|\?)/;
+// Владелец (роль ADMIN) может всё. Остальным ролям (тренер) открыт только
+// кабинет «Клиенты»: клиенты, абонементы и список пользователей бота — он
+// нужен, чтобы добавить человека в клиенты. Всё прочее (контент, статистика,
+// рассылки, загрузки, доступы в панель) — только владельцу.
+const TRAINER_ANY = /^\/api\/admin\/(clients|client-passes)(\/|$|\?)/;
+const TRAINER_GET = /^\/api\/admin\/users\/?($|\?)/;
+
+export const trainerMayAccess = (method: string, url: string) =>
+  TRAINER_ANY.test(url) || (method === 'GET' && TRAINER_GET.test(url));
 
 @Injectable()
 export class AdminGuard implements CanActivate {
@@ -17,8 +22,7 @@ export class AdminGuard implements CanActivate {
 
     if (
       user.role !== 'ADMIN' &&
-      request.method !== 'GET' &&
-      OWNER_ONLY_WRITE.test(String(request.originalUrl || request.url || ''))
+      !trainerMayAccess(request.method, String(request.originalUrl || request.url || ''))
     ) {
       throw new ForbiddenException('Недостаточно прав для этого действия');
     }
