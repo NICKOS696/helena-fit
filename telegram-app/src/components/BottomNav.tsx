@@ -47,7 +47,7 @@ export const BottomNav = () => {
                   <>
                     <span
                       className={clsx(
-                        "flex items-center justify-center w-[52px] h-[52px] -mt-6 mb-0.5 rounded-full text-white shadow-lg ring-2 ring-white transition-colors",
+                        "nav-center-fab flex items-center justify-center w-[52px] h-[52px] -mt-6 mb-0.5 rounded-full text-white shadow-lg ring-2 ring-white transition-all",
                         isActive ? "bg-primary-dark" : "bg-primary",
                       )}
                     >

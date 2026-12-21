@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { Button } from './Button'
-import { clientsApi } from '@/lib/api'
-import { isPreviewUser } from '@/lib/preview'
 
 interface Props {
   price: number
@@ -13,17 +11,17 @@ interface Props {
 
 /** Закреплённая над нижним меню панель покупки на продающей странице сборника. */
 export const StickyBuyBar = ({ price, oldPrice, label, disabled, onClick }: Props) => {
-  // Если в меню есть круглая кнопка по центру («Кабинет»/«Курс»), она выступает вверх —
-  // оставляем под кнопкой покупки место, чтобы круг её не перекрывал.
-  const { data: clientMe } = useQuery({
-    queryKey: ['client-me'],
-    queryFn: () => clientsApi.getMe(),
-    staleTime: 5 * 60 * 1000,
-  })
-  const hasCenter = !!clientMe?.data?.isClient || isPreviewUser() || import.meta.env.DEV
+  // Пока панель покупки на экране, круглая кнопка в центре меню не выступает вверх
+  // (см. .nav-center-fab в index.css) — иначе она наезжает на кнопку «Купить».
+  useEffect(() => {
+    document.body.dataset.buyBar = '1'
+    return () => {
+      delete document.body.dataset.buyBar
+    }
+  }, [])
   return (
   <div
-    className={`fixed left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[480px] z-40 bg-white/95 backdrop-blur border-t border-gray-100 px-4 pt-2.5 ${hasCenter ? 'pb-[34px]' : 'pb-2.5'}`}
+    className="fixed left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[480px] z-40 bg-white/95 backdrop-blur border-t border-gray-100 px-4 py-2.5"
     style={{ bottom: 'calc(4rem + var(--app-safe-bottom))' }}
   >
     <div className="flex items-center gap-4">

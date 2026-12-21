@@ -484,7 +484,7 @@ export const WorkoutCollectionPage = () => {
       {/* Закреплённая панель покупки — только на продающей странице */}
       {!collection.hasAccess && (
         <>
-          <div className="h-24" />
+          <div className="h-16" />
           <StickyBuyBar
             price={collection.finalPrice}
             oldPrice={collection.price}
