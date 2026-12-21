@@ -827,8 +827,8 @@ export const ProgressPage = () => {
         <Card className="!rounded-[20px]">
           <p className="text-[19px] font-bold text-text-primary mb-2">Новый отзыв</p>
           <p className="text-[13px] text-text-secondary mb-3">
-            Как самочувствие, как идут тренировки, что получается, а что тяжело. Это прочитает
-            Елена.
+            Напиши пару строк: что получилось, что было трудно, как ты себя чувствуешь. Елена
+            прочитает.
           </p>
           <textarea
             value={fbText}
@@ -1189,22 +1189,24 @@ export const ProgressPage = () => {
 
       {mainView && sub === 'feedback' && (
         <>
-          <h1 className="text-2xl font-bold text-text-primary">Мои отзывы</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold text-text-primary">Мои отзывы</h1>
+            <button
+              onClick={() => {
+                haptic.selection()
+                setShowFbForm(true)
+                window.scrollTo(0, 0)
+              }}
+              className="shrink-0 inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold pl-3 pr-4 py-2 rounded-full active:scale-95 transition-transform"
+            >
+              <Plus className="w-4 h-4" />
+              Написать
+            </button>
+          </div>
           <p className="text-sm text-text-secondary">
-            Поделись с Еленой: как самочувствие, как идут тренировки, что получается, а что
-            тяжело.
+            Твои записки после тренировок: что получилось, что было трудно, как ты себя
+            чувствуешь. Елена читает каждую.
           </p>
-          <button
-            onClick={() => {
-              haptic.selection()
-              setShowFbForm(true)
-              window.scrollTo(0, 0)
-            }}
-            className="w-full flex items-center justify-center gap-1.5 bg-primary text-white py-3.5 rounded-[14px] font-semibold"
-          >
-            <Plus className="w-4 h-4" />
-            Написать отзыв
-          </button>
           {feedback.length === 0 && (
             <div className="mx-auto mt-2 w-[78%] rotate-[-1.5deg] rounded-[6px] bg-[#F8EFD2] px-5 pt-7 pb-6 text-center shadow-[0_8px_18px_rgba(60,50,30,.10)] relative">
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-16 h-5 bg-white/70 shadow-sm rotate-[2deg]" />
