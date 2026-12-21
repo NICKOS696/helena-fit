@@ -303,6 +303,8 @@ export const ProgressPage = () => {
   // Блок «Фото» свёрнут, пока его не откроют: снимки не видны сразу и не грузятся зря
   const [photosOpen, setPhotosOpen] = useState(false)
   const [measOpen, setMeasOpen] = useState(false)
+  // «Все фотоотчёты»: какой день раскрыт (по одному, остальные свёрнуты)
+  const [openDay, setOpenDay] = useState('')
   // Даты фото можно выбрать отдельно; пусто — берём ближайшие к датам замеров
   const [photoCmpA, setPhotoCmpA] = useState('')
   const [photoCmpB, setPhotoCmpB] = useState('')
@@ -1240,19 +1242,34 @@ export const ProgressPage = () => {
           )}
           <div className="space-y-3">
             {photoDays.map((d) => (
-              <div key={d.day} className="bg-white rounded-[20px] shadow-card p-4">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <p className="text-xs text-text-primary">{fmtLong(d.date)}</p>
-                  {(d.day === todayKey || ANGLES.some((a) => !d.byAngle[a.key])) && (
-                    <button
-                      onClick={() => openPhotoForm(d.day)}
-                      className="text-xs font-medium text-primary"
+              <div key={d.day} className="bg-white rounded-[20px] shadow-card px-4 py-3.5">
+                <button
+                  onClick={() => setOpenDay((v) => (v === d.day ? '' : d.day))}
+                  aria-expanded={openDay === d.day}
+                  className="w-full flex items-center gap-3 text-left"
+                >
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15px] font-semibold text-text-primary">
+                      {fmtLong(d.date)}
+                    </span>
+                    <span
+                      className={`block text-[13px] ${
+                        ANGLES.some((a) => !d.byAngle[a.key]) ? 'text-[#9A6A16]' : 'text-text-secondary'
+                      }`}
                     >
-                      {ANGLES.some((a) => !d.byAngle[a.key]) ? 'Догрузить фото' : 'Заменить фото'}
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
+                      {ANGLES.filter((a) => d.byAngle[a.key]).length} из 4 фото
+                    </span>
+                  </span>
+                  <span className="text-[13.5px] font-medium text-[#5A6447]">
+                    {openDay === d.day ? 'Скрыть' : 'Показать'}
+                  </span>
+                  <ChevronDown
+                    className={`w-[18px] h-[18px] text-text-secondary transition-transform ${openDay === d.day ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {openDay === d.day && (
+                <>
+                <div className="grid grid-cols-2 gap-2 mt-3">
                   {ANGLES.map((a) => {
                     const p = d.byAngle[a.key]
                     if (!p)
@@ -1295,6 +1312,16 @@ export const ProgressPage = () => {
                     )
                   })}
                 </div>
+                {(d.day === todayKey || ANGLES.some((a) => !d.byAngle[a.key])) && (
+                  <button
+                    onClick={() => openPhotoForm(d.day)}
+                    className="w-full mt-3 pt-3 border-t border-[#EFECE4] text-left text-[14px] font-medium text-[#5A6447]"
+                  >
+                    {ANGLES.some((a) => !d.byAngle[a.key]) ? 'Догрузить фото' : 'Заменить фото'}
+                  </button>
+                )}
+                </>
+                )}
               </div>
             ))}
           </div>
