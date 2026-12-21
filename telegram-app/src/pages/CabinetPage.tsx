@@ -21,7 +21,7 @@ import { pluralize } from '@/utils/plural'
 // Оплаты вносит Елена в админке — к Payme этот раздел отношения не имеет.
 
 // Ник Елены в Telegram для кнопки «Написать Елене». Пусто — кнопка не показывается.
-const ELENA_USERNAME = ''
+const ELENA_USERNAME = 'Readytowinnow'
 
 type St = 'done' | 'plan' | 'frozen' | 'gift' | 'missed'
 interface Session {
