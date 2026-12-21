@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
   CalendarClock,
-  Sun,
+  Coffee,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -251,7 +251,7 @@ export const CabinetPage = () => {
     ) : st === 'frozen' ? (
       <Snowflake className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : st === 'off' ? (
-      <Sun className="w-3.5 h-3.5" strokeWidth={2.2} />
+      <Coffee className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : (
       <X className="w-3.5 h-3.5" strokeWidth={2.6} />
     )

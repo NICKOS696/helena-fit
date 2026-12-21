@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Dumbbell, Snowflake, Sun, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Coffee, Snowflake, X } from 'lucide-react'
 import clsx from 'clsx'
 import { MONTHS, Session, fmtDay, parts } from '@/lib/passes'
 
@@ -42,7 +42,7 @@ export const PassCalendar = ({
     ) : st === 'frozen' ? (
       <Snowflake className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : st === 'off' ? (
-      <Sun className="w-3.5 h-3.5" strokeWidth={2.2} />
+      <Coffee className="w-3.5 h-3.5" strokeWidth={2.2} />
     ) : (
       <X className="w-3.5 h-3.5" strokeWidth={2.6} />
     )
