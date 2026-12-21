@@ -415,6 +415,7 @@ model ClientProfile {
   userId        String       @unique
   status        ClientStatus @default(ACTIVE)
   notes         String? // заметки тренера, клиенту не видны
+  displayName   String? // имя, которое тренер вписал сам (в Telegram бывает ник или смайлик)
   questionnaire Json? // ответы первичной анкеты (вопросы добавим позже)
   startedAt     DateTime     @default(now())
   createdAt     DateTime     @default(now())
@@ -425,6 +426,8 @@ model ClientProfile {
   photos       ClientPhoto[]
   feedback     ClientFeedback[]
   reminders    ClientReminder[]
+  passes       ClientPass[]
+  sessionMarks ClientSessionMark[]
 
   @@map("client_profiles")
 }
@@ -551,4 +554,41 @@ model WorkoutProgress {
   @@unique([userId, itemId])
   @@index([userId])
   @@map("workout_progress")
+}
+
+// Абонемент личной клиентки: Елена вносит оплату вручную (к Payme отношения не имеет).
+// Календарь тренировок не хранится — строится от startDate по дням недели, пока не
+// наберётся total занятий. Даты — строки YYYY-MM-DD (календарные дни Ташкента).
+model ClientPass {
+  id        String   @id @default(uuid())
+  clientId  String
+  total     Int // сколько занятий оплачено (8, 12, …)
+  amount    Int // сумма в сумах
+  paidAt    String // YYYY-MM-DD — когда оплатила
+  startDate String // YYYY-MM-DD — первая тренировка
+  days      Int[] // дни недели: 0 — вс, 1 — пн, … 6 — сб
+  time      String? // HH:MM — время тренировки (для правила «за 2 часа»)
+  freezes   Int      @default(2) // сколько заморозок даёт абонемент
+  createdAt DateTime @default(now())
+
+  client ClientProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_passes")
+}
+
+// Отметка на день тренировки. Нет отметки = обычная тренировка
+// (прошедшая считается «была», будущая — «будет»).
+model ClientSessionMark {
+  id        String   @id @default(uuid())
+  clientId  String
+  date      String // YYYY-MM-DD
+  kind      String // FROZEN (заморозка клиентки, тратится) | GIFT (заморозка от тренера, не тратится) | MISSED (пропуск, занятие сгорает)
+  byTrainer Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  client ClientProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, date])
+  @@map("client_session_marks")
 }

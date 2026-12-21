@@ -10,6 +10,7 @@ import { RecipeDetailPage } from '@/pages/RecipeDetailPage'
 import { NewsDetailPage } from '@/pages/NewsDetailPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { ProgressPage } from '@/pages/ProgressPage'
+import { CabinetPage } from '@/pages/CabinetPage'
 import { ExerciseGuidePage } from '@/pages/ExerciseGuidePage'
 import { ExerciseGroupPage } from '@/pages/ExerciseGroupPage'
 import { ExerciseDetailPage } from '@/pages/ExerciseDetailPage'
@@ -29,6 +30,7 @@ export const AppRoutes = () => {
         <Route path="recipes/:collectionId/recipe/:recipeId" element={<RecipeDetailPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="progress" element={<ProgressPage />} />
+        <Route path="cabinet" element={<CabinetPage />} />
         <Route path="course" element={<CoursesPage />} />
         <Route path="course/:id" element={<CourseDetailPage />} />
         <Route path="guide" element={<ExerciseGuidePage />} />

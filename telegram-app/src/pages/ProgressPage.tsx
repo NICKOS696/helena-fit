@@ -1,6 +1,6 @@
 import { compressImage } from '../utils/compressImage'
-import { useState, useRef, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useRef, useMemo, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
 import { hasNativeBack } from '@/components/HeaderBack'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -331,6 +331,15 @@ export const ProgressPage = () => {
     a?: { id: string; caption: string } | null
     b?: { id: string; caption: string } | null
   } | null>(null)
+
+  // Из «Кабинета» приходим сразу в нужную форму: замеры или фотоотчёт
+  const location = useLocation()
+  useEffect(() => {
+    const open = (location.state as any)?.open
+    if (open === 'meas') setShowForm(true)
+    if (open === 'photo') setShowPhotoForm(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Гейт: страница только для клиентов тренера
   const { data: meData, isLoading: meLoading } = useQuery({

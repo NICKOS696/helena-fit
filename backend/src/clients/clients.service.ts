@@ -149,6 +149,8 @@ export class ClientsService {
       status: c.status,
       startedAt: c.startedAt,
       notes: c.notes,
+      displayName: c.displayName,
+      fullName: (c.questionnaire as any)?.fullName || null,
       user: c.user,
       lastMeasurement: c.measurements[0] || null,
     }));
@@ -188,6 +190,17 @@ export class ClientsService {
     return this.prisma.clientProfile.update({
       where: { id: profileId },
       data: { notes },
+    });
+  }
+
+  /** Имя, которое тренер вписал сам (в Telegram бывает ник или смайлик); пустое — убрать */
+  async updateName(profileId: string, name: string) {
+    await this.getClientOr404(profileId);
+    const displayName = name.trim().slice(0, 80) || null;
+    return this.prisma.clientProfile.update({
+      where: { id: profileId },
+      data: { displayName },
+      select: { id: true, displayName: true },
     });
   }
 

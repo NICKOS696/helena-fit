@@ -1,5 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
+import { PassBlock } from '@/components/clients/PassBlock'
+import { clientName } from '@/lib/passes'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminClientsApi } from '@/lib/api'
 import { AuthImage } from '@/components/AuthImage'
@@ -76,6 +78,7 @@ const Fold = ({
 
 export const ClientCardPage = () => {
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [showForm, setShowForm] = useState(false)
@@ -194,6 +197,15 @@ export const ClientCardPage = () => {
     onError: () => alert('Не удалось удалить фото'),
   })
 
+  const nameMut = useMutation({
+    mutationFn: (name: string) => adminClientsApi.updateName(id!, name),
+    onSuccess: () => {
+      invalidate()
+      qc.invalidateQueries({ queryKey: ["admin-passes-overview"] })
+    },
+    onError: () => alert('Не удалось сохранить имя'),
+  })
+
   const archiveMut = useMutation({
     mutationFn: () => adminClientsApi.archive(id!),
     onSuccess: () => {
@@ -246,14 +258,27 @@ export const ClientCardPage = () => {
         )}
         <div className="flex-1">
           <h1 className="text-xl md:text-2xl font-bold">
-            {client.user?.firstName} {client.user?.lastName}
+            {clientName(client)}
             {client.status !== 'ACTIVE' && (
               <span className="ml-2 text-sm font-medium text-gray-400">(архив)</span>
             )}
           </h1>
+          <button
+            onClick={() => {
+              const v = prompt(
+                'Имя клиентки, как вам удобно её видеть. Оставьте пустым, чтобы вернуть имя из Telegram.',
+                client.displayName || clientName(client),
+              )
+              if (v !== null) nameMut.mutate(v)
+            }}
+            className="text-xs text-primary-dark underline underline-offset-2"
+          >
+            Изменить имя
+          </button>
           <p className="text-sm text-gray-500">
-            {client.user?.username ? `@${client.user.username} · ` : ''}
-            ID {client.user?.telegramId} · клиент с {fmtDate(client.startedAt)}
+            В Telegram: {[client.user?.firstName, client.user?.lastName].filter(Boolean).join(' ') || '—'}
+            {client.user?.username ? ` · @${client.user.username}` : ''} · ID {client.user?.telegramId} ·
+            клиент с {fmtDate(client.startedAt)}
           </p>
         </div>
         {client.status === 'ACTIVE' && (
@@ -268,6 +293,11 @@ export const ClientCardPage = () => {
           </button>
         )}
       </div>
+
+      {/* Абонемент: календарь, отметки, оплаты */}
+      {client.status === 'ACTIVE' && (
+        <PassBlock clientId={client.id} name={clientName(client)} openPay={searchParams.get('pay') === '1'} />
+      )}
 
       {/* Анкета клиента */}
       <div className="bg-white rounded-lg shadow p-5 mb-6">

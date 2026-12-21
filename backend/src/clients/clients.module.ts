@@ -6,6 +6,8 @@ import { ClientsService, PRIVATE_UPLOAD_DIR } from './clients.service';
 import { ClientsController } from './clients.controller';
 import { AdminClientsController } from './admin-clients.controller';
 import { ClientRemindersService } from './client-reminders.service';
+import { ClientPassesService } from './client-passes.service';
+import { MyPassController, AdminPassesController } from './client-passes.controller';
 
 // Фото прогресса — только изображения, в приватное хранилище
 const ALLOWED_MIME: Record<string, string> = {
@@ -49,7 +51,12 @@ const ALLOWED_MIME: Record<string, string> = {
       limits: { fileSize: 15 * 1024 * 1024 },
     }),
   ],
-  controllers: [ClientsController, AdminClientsController],
-  providers: [ClientsService, ClientRemindersService],
+  controllers: [
+    ClientsController,
+    AdminClientsController,
+    MyPassController,
+    AdminPassesController,
+  ],
+  providers: [ClientsService, ClientRemindersService, ClientPassesService],
 })
 export class ClientsModule {}

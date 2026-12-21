@@ -1,177 +1,508 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { adminClientsApi } from '@/lib/api'
-import { HeartHandshake, ChevronRight, Users } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CreditCard, Search } from 'lucide-react'
+import clsx from 'clsx'
+import { adminClientsApi, adminPassesApi, adminUsersApi } from '@/lib/api'
+import {
+  MONTHS,
+  Session,
+  addDays,
+  clientName,
+  fmtDay,
+  fmtDays,
+  fmtShort,
+  initials,
+  money,
+  plural,
+} from '@/lib/passes'
+import { PaySheet } from '@/components/clients/PaySheet'
+import { DaySheet } from '@/components/clients/DaySheet'
 
-const fmtDate = (d?: string) =>
-  d ? new Date(d).toLocaleDateString('ru-RU') : '—'
+const HERO = 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)'
+const CARD = 'bg-white rounded-[20px] shadow-[0_1px_2px_rgba(60,50,30,.04),0_6px_20px_rgba(60,50,30,.06)]'
 
-// Отчётность клиента: когда сдал замеры по факту и когда следующие по плану
-// (через месяц после последних)
-const pluralDays = (n: number) => {
-  const m10 = n % 10
-  const m100 = n % 100
-  if (m10 === 1 && m100 !== 11) return 'день'
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'дня'
-  return 'дней'
-}
-const reportStatus = (
-  c: any,
-): { fact: string | null; plan: string | null; text: string; cls: string } => {
-  if (!c.lastMeasurement)
-    return { fact: null, plan: null, text: 'ждём первые замеры', cls: 'bg-amber-50 text-amber-700' }
-  const last = new Date(c.lastMeasurement.date)
-  const due = new Date(last)
-  due.setMonth(due.getMonth() + 1)
-  const today = new Date()
-  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  const daysLeft = Math.round((day(due) - day(today)) / 86400000)
-  const fact = fmtDate(c.lastMeasurement.date)
-  const plan = fmtDate(due.toISOString())
-  if (daysLeft < 0) {
-    const n = -daysLeft
-    return { fact, plan, text: `просрочено на ${n} ${pluralDays(n)}`, cls: 'bg-red-50 text-red-600' }
-  }
-  if (daysLeft === 0) return { fact, plan, text: 'сегодня', cls: 'bg-primary/10 text-primary-dark' }
-  if (daysLeft <= 3)
-    return { fact, plan, text: `через ${daysLeft} ${pluralDays(daysLeft)}`, cls: 'bg-primary/10 text-primary-dark' }
-  return { fact, plan, text: `через ${daysLeft} ${pluralDays(daysLeft)}`, cls: 'bg-gray-100 text-gray-500' }
+const ST_PILL: Record<string, [string, string]> = {
+  done: ['была', 'bg-[#EDF0E4] text-primary-dark'],
+  plan: ['придёт', 'bg-[#EDF0E4] text-primary-dark'],
+  missed: ['не пришла', 'bg-[#EFEDE7] text-[#6f6d65]'],
+  frozen: ['заморозка', 'bg-[#E2EEF6] text-[#2F6088]'],
+  gift: ['заморозка', 'bg-[#E2EEF6] text-[#2F6088]'],
 }
 
+const Avatar = ({ name, grey }: { name: string; grey?: boolean }) => (
+  <span
+    className={clsx(
+      'w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 font-bold text-[13px]',
+      grey ? 'bg-[#EFEDE7] text-[#6f6d65]' : 'bg-[#EDF0E4] text-primary-dark',
+    )}
+  >
+    {initials(name)}
+  </span>
+)
+
+// Кабинет тренера на телефоне: кто придёт, кому пора продлить, клиентки и пользователи
 export const ClientsPage = () => {
   const navigate = useNavigate()
+  const qc = useQueryClient()
+  const [tab, setTab] = useState<'cl' | 'us'>('cl')
+  const [view, setView] = useState<{ kind: 'home' } | { kind: 'day'; date: string } | { kind: 'money' }>({
+    kind: 'home',
+  })
+  const [monthShift, setMonthShift] = useState(0)
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
   const [showArchive, setShowArchive] = useState(false)
-  const { data, isLoading } = useQuery({
+  const [pay, setPay] = useState<any>(null)
+  const [mark, setMark] = useState<{ c: any; s: Session } | null>(null)
+
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 350)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const { data: ovData, isLoading } = useQuery({
+    queryKey: ['admin-passes-overview'],
+    queryFn: () => adminPassesApi.overview(),
+  })
+  const { data: listData } = useQuery({
     queryKey: ['admin-clients'],
     queryFn: () => adminClientsApi.list(),
   })
-  const clients: any[] = data?.data || []
-  const active = clients.filter((c) => c.status === 'ACTIVE')
-  const archived = clients.filter((c) => c.status !== 'ACTIVE')
+  const { data: usersData, isFetching: usersLoading } = useQuery({
+    queryKey: ['admin-users', query, '', ''],
+    queryFn: () => adminUsersApi.getUsers(query || undefined),
+    enabled: tab === 'us',
+  })
 
-  const renderRow = (c: any) => {
-    const st = reportStatus(c)
-    const chip = (
-      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${st.cls}`}>
-        {st.text}
-      </span>
-    )
-    return (
+  const today: string = ovData?.data?.today || ''
+  const clients: any[] = useMemo(() => ovData?.data?.clients || [], [ovData])
+  const all: any[] = listData?.data || []
+  const archived = all.filter((c) => c.status !== 'ACTIVE')
+  const clientUserIds = new Set(all.filter((c) => c.status === 'ACTIVE').map((c) => c.user?.id))
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['admin-passes-overview'] })
+    qc.invalidateQueries({ queryKey: ['admin-clients'] })
+  }
+  const markClient = useMutation({
+    mutationFn: (userId: string) => adminClientsApi.mark(userId),
+    onSuccess: (res: any) => {
+      refresh()
+      const id = res?.data?.id
+      if (id) navigate(`/clients/${id}?pay=1`)
+    },
+  })
+
+  // Ближайший день, когда кто-то придёт, и последний прошедший день тренировок
+  const { nextDay, lastDay } = useMemo(() => {
+    let next = ''
+    let last = ''
+    for (const c of clients)
+      for (const s of c.sessions as Session[]) {
+        if (s.date >= today && s.st === 'plan' && (!next || s.date < next)) next = s.date
+        if (s.date <= today && (!last || s.date > last)) last = s.date
+      }
+    return { nextDay: next, lastDay: last }
+  }, [clients, today])
+
+  const onDay = (date: string) =>
+    clients
+      .map((c) => ({ c, s: (c.sessions as Session[]).find((x) => x.date === date) }))
+      .filter((r): r is { c: any; s: Session } => !!r.s)
+
+  if (isLoading) return <p className="text-center text-gray-500 py-16">Загрузка…</p>
+
+  const wrap = 'p-4 md:p-8 max-w-xl mx-auto space-y-4'
+  const back = (
     <button
-      key={c.id}
-      onClick={() => navigate(`/clients/${c.id}`)}
-      className="w-full flex items-center gap-3 sm:gap-4 bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:bg-gray-50 text-left"
+      onClick={() => setView({ kind: 'home' })}
+      className="inline-flex items-center gap-1 text-primary-dark font-semibold text-[15px]"
     >
-      {c.user?.photoUrl ? (
-        <img src={c.user.photoUrl} alt="" className="w-12 h-12 rounded-full" />
-      ) : (
-        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-          <Users className="w-6 h-6 text-primary" />
-        </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="font-bold truncate">
-          {c.user?.firstName} {c.user?.lastName}
-          {c.status !== 'ACTIVE' && (
-            <span className="ml-2 text-xs font-medium text-gray-400">(архив)</span>
-          )}
-        </p>
-        <p className="text-sm text-gray-500 truncate">
-          {c.user?.username ? `@${c.user.username} · ` : ''}ID {c.user?.telegramId}
-          <span className="hidden sm:inline text-gray-400"> · клиент с {fmtDate(c.startedAt)}</span>
-        </p>
-        {/* На мобильных отчётность под именем */}
-        <div className="text-xs text-gray-500 sm:hidden mt-1.5 space-y-1">
-          {st.fact ? (
-            <>
-              <p>
-                Сдал замеры: <span className="font-medium text-gray-800">{st.fact}</span>
-              </p>
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>
-                  Следующие: <span className="font-medium text-gray-800">{st.plan}</span>
-                </span>
-                {c.status === 'ACTIVE' && chip}
-              </p>
-            </>
-          ) : (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>Замеров ещё нет</span>
-              {c.status === 'ACTIVE' && chip}
-            </p>
-          )}
-        </div>
-      </div>
-      {/* На компьютере — два столбца: факт и план */}
-      <div className="hidden sm:flex items-center gap-6 flex-shrink-0 text-sm">
-        {st.fact ? (
-          <>
-            <div className="w-28">
-              <p className="text-xs text-gray-400">Сдал замеры</p>
-              <p className="font-medium text-gray-800">{st.fact}</p>
-            </div>
-            <div className="w-48">
-              <p className="text-xs text-gray-400">Следующие по плану</p>
-              <p className="font-medium text-gray-800 flex items-center gap-2">
-                {st.plan}
-                {c.status === 'ACTIVE' && chip}
-              </p>
-            </div>
-          </>
-        ) : (
-          <div className="w-[21.5rem]">
-            <p className="text-xs text-gray-400">Замеров ещё нет</p>
-            <p>{c.status === 'ACTIVE' ? chip : <span className="text-gray-400">—</span>}</p>
-          </div>
-        )}
-      </div>
-      <ChevronRight className="w-5 h-5 text-gray-300 flex-shrink-0" />
+      <ChevronLeft className="w-[18px] h-[18px]" />
+      Назад
     </button>
+  )
+  const sheets = (
+    <>
+      {pay && (
+        <PaySheet
+          clientId={pay.id}
+          name={clientName(pay)}
+          defaultDays={pay.days}
+          defaultTime={pay.time}
+          after={pay.left > 0 ? pay.end : null}
+          onClose={() => setPay(null)}
+          onSaved={() => {
+            setPay(null)
+            refresh()
+          }}
+        />
+      )}
+      {mark && (
+        <DaySheet
+          clientId={mark.c.id}
+          name={clientName(mark.c)}
+          date={mark.s.date}
+          st={mark.s.st}
+          freezesLeft={mark.c.freezesLeft}
+          onClose={() => setMark(null)}
+          onSaved={() => {
+            setMark(null)
+            refresh()
+          }}
+        />
+      )}
+    </>
+  )
+
+  // ===== День: кто пришёл / придёт =====
+  if (view.kind === 'day') {
+    const rows = onDay(view.date)
+    return (
+      <div className={wrap}>
+        {back}
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">{fmtDay(view.date)}</h1>
+          <p className="text-[13.5px] text-gray-500">
+            {view.date < today
+              ? 'Все отмечены сами. Кто-то не пришёл? Нажмите на неё.'
+              : 'Нажмите на клиентку, чтобы заморозить день или отметить.'}
+          </p>
+        </div>
+        <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
+          {rows.length === 0 && <p className="p-4 text-sm text-gray-500">Никого нет</p>}
+          {rows.map(({ c, s }) => (
+            <button key={c.id} onClick={() => setMark({ c, s })} className="w-full flex items-center gap-3 px-4 py-3.5 text-left">
+              <Avatar name={clientName(c)} />
+              <span className="flex-1 min-w-0 font-semibold text-gray-900 truncate">{clientName(c)}</span>
+              <span className={clsx('text-[12.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap', ST_PILL[s.st][1])}>
+                {ST_PILL[s.st][0]}
+              </span>
+            </button>
+          ))}
+        </section>
+        {sheets}
+      </div>
     )
   }
 
-  return (
-    <div className="p-4 md:p-8">
-      <div className="flex items-center gap-3 mb-6">
-        <HeartHandshake className="w-8 h-8 text-primary" />
-        <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-          Мои клиенты {active.length > 0 && <span className="text-gray-400 font-normal">({active.length})</span>}
-        </h1>
-      </div>
-
-      <div className="bg-primary/5 border border-primary/15 rounded-xl p-3 text-sm text-gray-600 mb-6">
-        Чтобы добавить клиента — найдите человека на странице{' '}
-        <b>Пользователи</b> и нажмите значок 🤝 «Сделать клиентом». У него в боте
-        откроется раздел «Мой прогресс».
-      </div>
-
-      {isLoading ? (
-        <p className="text-center text-gray-500 py-12">Загрузка…</p>
-      ) : clients.length === 0 ? (
-        <p className="text-center text-gray-500 py-12">
-          Пока нет клиентов — отметьте первого на странице «Пользователи»
-        </p>
-      ) : (
-        <div className="space-y-3">
-          {active.map(renderRow)}
-          {/* Архив свёрнут — раскрывается по нажатию */}
-          {archived.length > 0 && (
-            <>
-              <button
-                onClick={() => setShowArchive((v) => !v)}
-                className="flex items-center gap-1.5 text-sm text-gray-400 pt-4"
-              >
-                Архив ({archived.length})
-                <ChevronRight
-                  className={`w-4 h-4 transition-transform ${showArchive ? 'rotate-90' : ''}`}
-                />
+  // ===== Оплаты за месяц =====
+  if (view.kind === 'money') {
+    const base = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + monthShift, 1))
+    const ym = `${base.getUTCFullYear()}-${String(base.getUTCMonth() + 1).padStart(2, '0')}`
+    const rows = clients
+      .flatMap((c) => (c.passes as any[]).filter((p) => p.paidAt.slice(0, 7) === ym).map((p) => ({ c, p })))
+      .sort((a, b) => b.p.paidAt.localeCompare(a.p.paidAt))
+    const sum = rows.reduce((a, r) => a + r.p.amount, 0)
+    const nav = 'w-8 h-8 rounded-full flex items-center justify-center text-white bg-white/20'
+    return (
+      <div className={wrap}>
+        {back}
+        <h1 className="text-2xl font-bold text-gray-900">Оплаты</h1>
+        <section className="relative overflow-hidden rounded-[20px] text-white p-[18px]" style={{ background: HERO }}>
+          <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
+          <div className="relative flex items-end justify-between gap-3">
+            <div>
+              <p className="text-[13.5px] text-white/90">
+                {MONTHS[base.getUTCMonth()]} {base.getUTCFullYear()}
+              </p>
+              <p className="text-[32px] leading-tight font-bold tabular-nums">{money(sum)}</p>
+            </div>
+            <div className="flex gap-1.5 pb-1">
+              <button onClick={() => setMonthShift((v) => v - 1)} aria-label="Предыдущий месяц" className={nav}>
+                <ChevronLeft className="w-[18px] h-[18px]" />
               </button>
-              {showArchive && archived.map(renderRow)}
+              <button
+                onClick={() => setMonthShift((v) => Math.min(0, v + 1))}
+                aria-label="Следующий месяц"
+                disabled={monthShift >= 0}
+                className={clsx(nav, 'disabled:opacity-40')}
+              >
+                <ChevronRight className="w-[18px] h-[18px]" />
+              </button>
+            </div>
+          </div>
+        </section>
+        <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
+          {rows.length === 0 && <p className="p-4 text-sm text-gray-500">Оплат за этот месяц нет</p>}
+          {rows.map(({ c, p }) => (
+            <button
+              key={p.id}
+              onClick={() => navigate(`/clients/${c.id}`)}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
+            >
+              <span className="flex-1 min-w-0">
+                <span className="block font-semibold text-gray-900 truncate">{clientName(c)}</span>
+                <span className="block text-[13.5px] text-gray-500">
+                  {fmtShort(p.paidAt)} · {p.total} {plural(p.total, 'тренировка', 'тренировки', 'тренировок')}
+                </span>
+              </span>
+              <span className="font-bold text-gray-900 whitespace-nowrap tabular-nums">{money(p.amount)}</span>
+            </button>
+          ))}
+        </section>
+      </div>
+    )
+  }
+
+  // ===== Главный экран =====
+  const come = nextDay ? onDay(nextDay).filter((r) => r.s.st === 'plan') : []
+  const when = !nextDay ? '' : nextDay === today ? 'Сегодня' : nextDay === addDays(today, 1) ? 'Завтра' : 'Ближайшая'
+  const sorted = [...clients].sort((a, b) => {
+    if (a.hasPass !== b.hasPass) return a.hasPass ? 1 : -1
+    return a.left - b.left
+  })
+  const renew = sorted.filter((c) => c.hasPass && c.left <= 2)
+  const users: any[] = (usersData?.data || []).filter((u: any) => !clientUserIds.has(u.id)).slice(0, 40)
+  const userName = (u: any) =>
+    [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || (u.username ? `@${u.username}` : `ID ${u.telegramId}`)
+
+  return (
+    <div className={wrap}>
+      {/* Кто придёт */}
+      <button
+        disabled={!nextDay}
+        onClick={() => nextDay && setView({ kind: 'day', date: nextDay })}
+        className="relative overflow-hidden w-full text-left rounded-[20px] text-white p-[18px] shadow"
+        style={{ background: HERO }}
+      >
+        <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
+        {come.length > 0 && (
+          <span className="absolute -top-5 right-1 text-[130px] leading-none font-bold text-white/15 select-none">
+            {come.length}
+          </span>
+        )}
+        <span className="relative block">
+          {nextDay ? (
+            <>
+              <span className="block text-[13.5px] text-white/90">
+                {when}, {fmtDay(nextDay).toLowerCase()}
+              </span>
+              <span className="block text-2xl font-bold leading-tight mt-1">
+                {plural(come.length, 'Придёт', 'Придут', 'Придут')} {come.length}{' '}
+                {plural(come.length, 'клиентка', 'клиентки', 'клиенток')}
+              </span>
+              <span className="flex items-center justify-between mt-4">
+                <span className="flex">
+                  {come.slice(0, 6).map(({ c }, i) => (
+                    <i
+                      key={c.id}
+                      className={clsx(
+                        'not-italic w-[34px] h-[34px] rounded-full bg-white/90 text-primary-dark font-bold text-xs flex items-center justify-center ring-2 ring-[#7A8662]',
+                        i > 0 && '-ml-2',
+                      )}
+                    >
+                      {initials(clientName(c))}
+                    </i>
+                  ))}
+                </span>
+                <span className="w-[30px] h-[30px] rounded-full bg-white/20 flex items-center justify-center">
+                  <ChevronRight className="w-4 h-4" />
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block text-2xl font-bold leading-tight">Тренировок в календаре нет</span>
+              <span className="block text-sm text-white/90 mt-1">
+                Внесите оплату клиентке, и здесь будет видно, кто придёт
+              </span>
             </>
           )}
-        </div>
+        </span>
+      </button>
+
+      {/* Пора продлить */}
+      {renew.length > 0 && (
+        <section className={CARD}>
+          <div className="flex items-center justify-between px-4 pt-3.5 pb-1">
+            <h2 className="font-bold text-gray-900">Пора продлить</h2>
+            <span className="text-[13.5px] text-gray-500">{renew.length}</span>
+          </div>
+          <div className="divide-y divide-[#EFECE4]">
+            {renew.map((c) => (
+              <div key={c.id} className="flex items-center gap-3 px-4 py-3">
+                <button onClick={() => navigate(`/clients/${c.id}`)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+                  <Avatar name={clientName(c)} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-gray-900 truncate">{clientName(c)}</span>
+                    <span className={clsx('block text-[13.5px]', c.left ? 'text-[#9A6A16]' : 'text-[#B24E38]')}>
+                      {c.left ? `осталось ${c.left} · до ${fmtShort(c.end)}` : 'абонемент закончился'}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  onClick={() => setPay(c)}
+                  className="px-3.5 py-2.5 rounded-[11px] bg-[#EDF0E4] text-primary-dark text-sm font-semibold whitespace-nowrap"
+                >
+                  Оплата
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
+
+      {/* Клиентки / Пользователи */}
+      <div className="flex bg-[#D9D4C7] rounded-[14px] p-[3px] gap-[3px]">
+        {(
+          [
+            ['cl', `Клиентки · ${clients.length}`],
+            ['us', 'Пользователи'],
+          ] as const
+        ).map(([k, t]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            aria-pressed={tab === k}
+            className={clsx(
+              'flex-1 py-2.5 rounded-[11px] text-sm font-semibold',
+              tab === k ? 'bg-white text-gray-900 shadow-sm' : 'text-[#5d5c55]',
+            )}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'cl' ? (
+        <>
+          <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
+            {sorted.length === 0 && (
+              <p className="p-4 text-sm text-gray-500">
+                Клиенток пока нет. Откройте «Пользователи» и нажмите «В клиентки».
+              </p>
+            )}
+            {sorted.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => navigate(`/clients/${c.id}`)}
+                className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
+              >
+                <Avatar name={clientName(c)} />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-semibold text-gray-900 truncate">{clientName(c)}</span>
+                  <span className="block text-[13.5px] text-gray-500 truncate">
+                    {!c.hasPass
+                      ? 'абонемент не внесён'
+                      : c.left
+                        ? `${fmtDays(c.days)} · до ${fmtShort(c.end)}`
+                        : `последняя была ${fmtShort(c.end)}`}
+                  </span>
+                </span>
+                {c.hasPass && (
+                  <span className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
+                    <b
+                      className={clsx(
+                        'text-lg',
+                        c.left === 0 ? 'text-[#B24E38]' : c.left <= 2 ? 'text-[#9A6A16]' : 'text-primary-dark',
+                      )}
+                    >
+                      {c.left}
+                    </b>
+                    <em className="not-italic text-[12.5px] text-gray-500">из {c.total}</em>
+                  </span>
+                )}
+                <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
+              </button>
+            ))}
+          </section>
+          {archived.length > 0 && (
+            <div>
+              <button
+                onClick={() => setShowArchive((v) => !v)}
+                className="flex items-center gap-1.5 text-sm text-gray-400 px-1"
+              >
+                Архив ({archived.length})
+                <ChevronRight className={clsx('w-4 h-4 transition-transform', showArchive && 'rotate-90')} />
+              </button>
+              {showArchive && (
+                <section className={clsx(CARD, 'divide-y divide-[#EFECE4] mt-2')}>
+                  {archived.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => navigate(`/clients/${c.id}`)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left"
+                    >
+                      <Avatar name={clientName(c)} grey />
+                      <span className="flex-1 min-w-0 font-semibold text-gray-600 truncate">{clientName(c)}</span>
+                      <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
+                    </button>
+                  ))}
+                </section>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <label className="flex items-center gap-2 bg-white rounded-[14px] px-3.5 shadow-[inset_0_0_0_1px_#E4E0D6] text-gray-500">
+            <Search className="w-[18px] h-[18px] shrink-0" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Имя, @ник или ID"
+              autoComplete="off"
+              className="flex-1 min-w-0 py-3 bg-transparent text-base text-gray-900 border-0 outline-none focus:ring-0"
+            />
+          </label>
+          <section className={clsx(CARD, 'divide-y divide-[#EFECE4]')}>
+            {usersLoading && users.length === 0 && <p className="p-4 text-sm text-gray-500">Загрузка…</p>}
+            {!usersLoading && users.length === 0 && (
+              <p className="p-4 text-sm text-gray-500">
+                Никого не нашлось. Человек должен хотя бы раз открыть бота.
+              </p>
+            )}
+            {users.map((u) => (
+              <div key={u.id} className="flex items-center gap-3 px-4 py-3">
+                <Avatar name={userName(u)} grey />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-semibold text-gray-900 truncate">{userName(u)}</span>
+                  <span className="block text-[13.5px] text-gray-500 truncate">
+                    {u.username ? `@${u.username}` : `ID ${u.telegramId}`}
+                  </span>
+                </span>
+                <button
+                  disabled={markClient.isPending}
+                  onClick={() => markClient.mutate(u.id)}
+                  className="px-3.5 py-2.5 rounded-[11px] bg-[#EDF0E4] text-primary-dark text-sm font-semibold whitespace-nowrap disabled:opacity-50"
+                >
+                  В клиентки
+                </button>
+              </div>
+            ))}
+          </section>
+          <p className="text-[13.5px] text-gray-500 px-1">
+            Здесь все, кто открывал бота{users.length >= 40 ? ' (показаны первые 40, уточните поиск)' : ''}. Нажмите
+            «В клиентки», и у человека появится кабинет с календарём.
+          </p>
+        </>
+      )}
+
+      {/* Посещения и оплаты */}
+      <div className={clsx(CARD, 'flex py-1.5 px-1')}>
+        <button
+          disabled={!lastDay}
+          onClick={() => lastDay && setView({ kind: 'day', date: lastDay })}
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 disabled:opacity-40"
+        >
+          <Check className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
+          Посещения
+        </button>
+        <button
+          onClick={() => {
+            setMonthShift(0)
+            setView({ kind: 'money' })
+          }}
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-gray-900 border-l border-[#EFECE4]"
+        >
+          <CreditCard className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
+          Оплаты
+        </button>
+      </div>
+      {sheets}
     </div>
   )
 }

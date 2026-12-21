@@ -17,11 +17,17 @@ import { ClientsService } from './clients.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { CreateMeasurementDto } from './dto/measurement.dto';
-import { IsString } from 'class-validator';
+import { IsString, MaxLength } from 'class-validator';
 
 class MarkClientDto {
   @IsString()
   userId: string;
+}
+
+class NameDto {
+  @IsString()
+  @MaxLength(80)
+  name: string;
 }
 
 class NotesDto {
@@ -58,6 +64,11 @@ export class AdminClientsController {
   @Patch(':id/notes')
   async notes(@Param('id') id: string, @Body() dto: NotesDto) {
     return this.clientsService.updateNotes(id, dto.notes);
+  }
+
+  @Patch(':id/name')
+  async name(@Param('id') id: string, @Body() dto: NameDto) {
+    return this.clientsService.updateName(id, dto.name);
   }
 
   @Post(':id/measurements')

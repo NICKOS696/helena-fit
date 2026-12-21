@@ -141,6 +141,31 @@ export const adminClientsApi = {
     api.delete(`/admin/clients/${id}/photos/${photoId}`),
   photoFileUrl: (id: string, photoId: string) =>
     `/admin/clients/${id}/photos/${photoId}/file`,
+  // Имя, которое видит тренер (в Telegram бывает ник или смайлик); пустое — вернуть как в Telegram
+  updateName: (id: string, name: string) =>
+    api.patch(`/admin/clients/${id}/name`, { name }),
+}
+
+// Абонементы личных клиенток: оплаты, календарь, отметки
+export const adminPassesApi = {
+  overview: () => api.get('/admin/client-passes/overview'),
+  get: (clientId: string) => api.get(`/admin/client-passes/${clientId}`),
+  add: (
+    clientId: string,
+    data: {
+      total: number
+      amount: number
+      paidAt: string
+      startDate: string
+      days: number[]
+      time?: string
+      freezes?: number
+    },
+  ) => api.post(`/admin/client-passes/${clientId}`, data),
+  deletePass: (passId: string) => api.delete(`/admin/client-passes/pass/${passId}`),
+  // kind: FROZEN — заморозка клиентки (тратится), GIFT — без списания, MISSED — пропуск, '' — снять отметку
+  setMark: (clientId: string, date: string, kind: string) =>
+    api.put(`/admin/client-passes/${clientId}/marks`, { date, kind }),
 }
 
 export const uploadApi = {
