@@ -517,7 +517,7 @@ export const ClientCardPage = () => {
           <>
             <h1 className="text-2xl font-bold text-gray-900">Отзывы и самочувствие</h1>
             <p className="text-[13px] text-gray-500">
-              Нажмите на записку, чтобы открыть её крупно, без имени клиентки. Так удобно делать скриншот.
+              Нажмите на записку, чтобы открыть её крупно, с именем и фото клиентки. Так удобно делать скриншот.
             </p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2 px-0.5">
               {(client.feedback || []).map((f: any, i: number) => {
@@ -563,7 +563,24 @@ export const ClientCardPage = () => {
                     {bigNote.f.text}
                   </p>
                 </div>
-                <p className="mt-7 text-[13px] font-semibold tracking-[0.14em] uppercase text-[#8B897F]">Helena Fit</p>
+                {/* подпись: кто написал — чтобы было видно, что отзыв настоящий */}
+                <div className="mt-7 flex items-center gap-3">
+                  {client.user?.photoUrl && (
+                    <img
+                      src={client.user.photoUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      onError={(e) => (e.currentTarget.style.display = 'none')}
+                      className="w-11 h-11 rounded-full object-cover shadow-[0_2px_8px_rgba(60,50,30,.15)]"
+                    />
+                  )}
+                  <div>
+                    <p className="text-[16px] font-semibold text-gray-900 leading-tight">{clientName(client)}</p>
+                    <p className="text-[12px] font-semibold tracking-[0.12em] uppercase text-[#8B897F]">
+                      клиентка Helena Fit
+                    </p>
+                  </div>
+                </div>
                 <p className="absolute bottom-5 text-[12px] text-[#B3B1A8]">нажмите, чтобы закрыть</p>
               </div>
             )}
