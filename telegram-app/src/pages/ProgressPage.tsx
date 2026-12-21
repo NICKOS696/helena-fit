@@ -20,7 +20,6 @@ import {
   MessageCircleHeart,
   X,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 
 // Поля замера: ключ, короткая подпись (история/сравнение), подпись в форме, единица
 const FIELDS: { key: string; label: string; form: string; unit: string }[] = [
@@ -58,52 +57,6 @@ const fmtLong = (d: string) =>
 // Число с запятой и изменение со знаком: 2,2 и −2,2
 const num = (v: number) => String(v).replace('.', ',')
 const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${num(Math.abs(d))}`
-
-// Сворачиваемая секция в стиле профиля
-const Fold = ({
-  icon,
-  title,
-  count,
-  subtitle,
-  children,
-}: {
-  icon: ReactNode
-  title: string
-  count?: number
-  subtitle?: ReactNode
-  children: ReactNode
-}) => {
-  const [open, setOpen] = useState(false)
-  return (
-    <Card className="!p-0 !rounded-[20px] overflow-hidden">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3.5"
-      >
-        <span className="flex items-center gap-2 min-w-0 text-left">
-          <span className="shrink-0">{icon}</span>
-          <span className="min-w-0">
-            <span className="block text-text-primary text-base font-semibold">
-              {title}
-              {typeof count === 'number' && count > 0 && (
-                <span className="text-text-secondary text-sm"> ({count})</span>
-              )}
-            </span>
-            {subtitle && (
-              <span className="block text-xs text-text-secondary mt-0.5">{subtitle}</span>
-            )}
-          </span>
-        </span>
-        <ChevronDown
-          className={`w-5 h-5 text-text-secondary transition-transform shrink-0 ${
-            open ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      {open && <div className="px-4 pb-4">{children}</div>}
-    </Card>
-  )
-}
 
 // Фото с щипком-зумом: pinch (масштаб), перетаскивание при увеличении,
 // двойной тап — приблизить/сбросить.
@@ -636,6 +589,8 @@ export const ProgressPage = () => {
       ? Math.round((mB.weight - mA.weight) * 10) / 10
       : null
   const mainView = !showForm && !showPhotoForm && !showFbForm
+  // Внутренние экраны: /progress/history, /progress/photos, /progress/feedback
+  const sub = location.pathname.split('/')[2] || ''
   const angleInfo = ANGLES.find((a) => a.key === angle)!
   const photoA = cmpDayA?.byAngle[angle]
   const photoB = cmpDayB?.byAngle[angle]
@@ -654,15 +609,15 @@ export const ProgressPage = () => {
     <div className="p-4 space-y-3 pb-8">
       {!hasNativeBack() && (
         <button
-          onClick={() => navigate('/cabinet')}
+          onClick={() => navigate(sub ? '/progress' : '/cabinet')}
           className="flex items-center gap-1 text-sm text-text-secondary"
         >
           <ArrowLeft className="w-4 h-4" />
-          Кабинет
+          {sub ? 'Мои результаты' : 'Кабинет'}
         </button>
       )}
 
-      {mainView && (
+      {mainView && !sub && (
         <>
           {/* Главная цифра: вес между выбранными датами */}
           <section
@@ -1058,19 +1013,46 @@ export const ProgressPage = () => {
         </Card>
       )}
 
-      {/* ===== Истории: свёрнуты, чтобы не мешать главному ===== */}
-      {mainView && measurements.length > 0 && (
-        <Fold
-          icon={<Ruler className="w-5 h-5 text-primary" />}
-          title="История замеров"
-          count={measurements.length}
-        >
+      {/* ===== Ещё: истории и впечатления — каждая на своём экране ===== */}
+      {mainView && !sub && (
+        <section className="bg-white rounded-[20px] shadow-card divide-y divide-[#EFECE4]">
+          {(
+            [
+              ['history', 'История замеров', measurements.length, <Ruler key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
+              ['photos', 'Все фотоотчёты', photoDays.length, <Camera key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
+              ['feedback', 'Впечатления от тренировок', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
+            ] as const
+          ).map(([key, title, count, icon]) => (
+            <button
+              key={key}
+              onClick={() => {
+                haptic.selection()
+                navigate(`/progress/${key}`)
+                window.scrollTo(0, 0)
+              }}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
+            >
+              <span className="text-primary shrink-0">{icon}</span>
+              <span className="flex-1 min-w-0 text-[15px] font-semibold text-text-primary truncate">{title}</span>
+              {count > 0 && <span className="text-[13.5px] text-text-secondary tabular-nums">{count}</span>}
+              <ChevronDown className="w-[18px] h-[18px] text-[#B9B6AC] -rotate-90 shrink-0" />
+            </button>
+          ))}
+        </section>
+      )}
+
+      {mainView && sub === 'history' && (
+        <>
+          <h1 className="text-2xl font-bold text-text-primary">История замеров</h1>
+          {measurements.length === 0 && (
+            <p className="bg-white rounded-[20px] shadow-card p-4 text-sm text-text-secondary">Замеров пока нет</p>
+          )}
             <div className="space-y-3">
               {measurements.map((m, i) => {
                 const prev = measurements[i + 1]
                 const filled = FIELDS.filter((f) => m[f.key] != null)
                 return (
-                  <div key={m.id} className="bg-[#F7F5F0] rounded-2xl p-3.5">
+                  <div key={m.id} className="bg-white rounded-[20px] shadow-card p-4">
                     {/* Дата и удаление */}
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <p className="text-sm font-semibold text-text-primary">
@@ -1125,18 +1107,18 @@ export const ProgressPage = () => {
                 )
               })}
             </div>
-        </Fold>
+        </>
       )}
 
-      {mainView && photoDays.length > 0 && (
-        <Fold
-          icon={<Camera className="w-5 h-5 text-primary" />}
-          title="Все фотоотчёты"
-          count={photoDays.length}
-        >
+      {mainView && sub === 'photos' && (
+        <>
+          <h1 className="text-2xl font-bold text-text-primary">Все фотоотчёты</h1>
+          {photoDays.length === 0 && (
+            <p className="bg-white rounded-[20px] shadow-card p-4 text-sm text-text-secondary">Фотоотчётов пока нет</p>
+          )}
           <div className="space-y-3">
             {photoDays.map((d) => (
-              <div key={d.day}>
+              <div key={d.day} className="bg-white rounded-[20px] shadow-card p-4">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <p className="text-xs text-text-primary">{fmtLong(d.date)}</p>
                   {(d.day === todayKey || ANGLES.some((a) => !d.byAngle[a.key])) && (
@@ -1194,21 +1176,29 @@ export const ProgressPage = () => {
               </div>
             ))}
           </div>
-        </Fold>
+        </>
       )}
 
-      {mainView && (
-        <Fold
-          icon={<MessageCircleHeart className="w-5 h-5 text-primary" />}
-          title="Впечатления от тренировок"
-          count={feedback.length}
-        >
-          <p className="text-[13px] text-text-secondary mb-3">
+      {mainView && sub === 'feedback' && (
+        <>
+          <h1 className="text-2xl font-bold text-text-primary">Впечатления от тренировок</h1>
+          <p className="text-sm text-text-secondary">
             Напиши Елене, как прошли тренировки: что понравилось, что было тяжело.
           </p>
+          <button
+            onClick={() => {
+              haptic.selection()
+              setShowFbForm(true)
+              window.scrollTo(0, 0)
+            }}
+            className="w-full flex items-center justify-center gap-1.5 bg-primary text-white py-3.5 rounded-[14px] font-semibold"
+          >
+            <Plus className="w-4 h-4" />
+            Написать впечатление
+          </button>
           <div className="space-y-2">
             {feedback.map((f) => (
-              <div key={f.id} className="bg-[#F7F5F0] rounded-2xl p-3.5">
+              <div key={f.id} className="bg-white rounded-[20px] shadow-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-text-primary mb-1">{fmtLong(f.createdAt)}</p>
@@ -1226,18 +1216,7 @@ export const ProgressPage = () => {
               </div>
             ))}
           </div>
-          <button
-            onClick={() => {
-              haptic.selection()
-              setShowFbForm(true)
-              window.scrollTo(0, 0)
-            }}
-            className="mt-3 w-full flex items-center justify-center gap-1.5 bg-[#EDF0E4] text-primary-dark py-3 rounded-xl text-sm font-semibold"
-          >
-            <Plus className="w-4 h-4" />
-            Написать впечатление
-          </button>
-        </Fold>
+        </>
       )}
 
 

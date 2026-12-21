@@ -30,6 +30,7 @@ export const AppRoutes = () => {
         <Route path="recipes/:collectionId/recipe/:recipeId" element={<RecipeDetailPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="progress" element={<ProgressPage />} />
+        <Route path="progress/:section" element={<ProgressPage />} />
         <Route path="cabinet" element={<CabinetPage />} />
         <Route path="cabinet/payments" element={<CabinetPage />} />
         <Route path="course" element={<CoursesPage />} />
