@@ -59,16 +59,31 @@ const reportInfo = (r: any) => {
   return { meas, photo, late: meas.late || photo.late }
 }
 
-const Avatar = ({ name, grey }: { name: string; grey?: boolean }) => (
-  <span
-    className={clsx(
-      'w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 font-bold text-[13px]',
-      grey ? 'bg-[#EFEDE7] text-[#6f6d65]' : 'bg-[#EDF0E4] text-primary-dark',
-    )}
-  >
-    {initials(name)}
-  </span>
-)
+// Аватарка из Telegram; если её нет или она не загрузилась — инициалы
+const Avatar = ({ name, grey, src }: { name: string; grey?: boolean; src?: string | null }) => {
+  const [broken, setBroken] = useState(false)
+  if (src && !broken)
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+        className={clsx('w-[38px] h-[38px] rounded-full object-cover shrink-0 bg-[#EFEDE7]', grey && 'opacity-80')}
+      />
+    )
+  return (
+    <span
+      className={clsx(
+        'w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 font-bold text-[13px]',
+        grey ? 'bg-[#EFEDE7] text-[#6f6d65]' : 'bg-[#EDF0E4] text-primary-dark',
+      )}
+    >
+      {initials(name)}
+    </span>
+  )
+}
 
 // Кабинет тренера на телефоне: кто придёт, кому пора продлить, клиентки и пользователи
 export const ClientsPage = () => {
@@ -243,7 +258,7 @@ export const ClientsPage = () => {
           {rows.length === 0 && <p className="p-4 text-sm text-gray-500">Никого нет</p>}
           {rows.map(({ c, s }) => (
             <button key={c.id} onClick={() => setMark({ c, s })} className="w-full flex items-center gap-3 px-4 py-3.5 text-left">
-              <Avatar name={clientName(c)} />
+              <Avatar name={clientName(c)} src={c.user?.photoUrl} />
               <span className="flex-1 min-w-0 font-semibold text-gray-900 truncate">{clientName(c)}</span>
               <span className={clsx('text-[12.5px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap', ST_PILL[s.st][1])}>
                 {ST_PILL[s.st][0]}
@@ -479,7 +494,7 @@ export const ClientsPage = () => {
             {renew.map((c) => (
               <div key={c.id} className="flex items-center gap-3 px-4 py-3">
                 <button onClick={() => navigate(`/clients/${c.id}`)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
-                  <Avatar name={clientName(c)} />
+                  <Avatar name={clientName(c)} src={c.user?.photoUrl} />
                   <span className="min-w-0">
                     <span className="block font-semibold text-gray-900 truncate">{clientName(c)}</span>
                     <span className={clsx('block text-[13.5px]', c.left ? 'text-[#9A6A16]' : 'text-[#B24E38]')}>
@@ -569,7 +584,7 @@ export const ClientsPage = () => {
                 onClick={() => navigate(`/clients/${c.id}`)}
                 className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
               >
-                <Avatar name={clientName(c)} />
+                <Avatar name={clientName(c)} src={c.user?.photoUrl} />
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold text-gray-900 truncate">{clientName(c)}</span>
                   <span className="block text-[13.5px] text-gray-500 truncate">
@@ -618,7 +633,7 @@ export const ClientsPage = () => {
                   onClick={() => navigate(`/clients/${c.id}`)}
                   className="w-full flex items-center gap-3 px-4 py-3 text-left"
                 >
-                  <Avatar name={clientName(c)} grey />
+                  <Avatar name={clientName(c)} src={c.user?.photoUrl} grey />
                   <span className="flex-1 min-w-0 font-semibold text-gray-600 truncate">{clientName(c)}</span>
                   <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
                 </button>
@@ -652,7 +667,7 @@ export const ClientsPage = () => {
             )}
             {users.map((u) => (
               <div key={u.id} className="flex items-center gap-3 px-4 py-3">
-                <Avatar name={userName(u)} grey />
+                <Avatar name={userName(u)} src={u.photoUrl} />
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold text-gray-900 truncate">{userName(u)}</span>
                   <span className="block text-[13.5px] text-gray-500 truncate">
