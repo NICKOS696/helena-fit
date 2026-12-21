@@ -93,9 +93,11 @@ export class AdminStaffController {
     if (!admin) throw new NotFoundException('Учётная запись не найдена');
     await this.prisma.admin.update({
       where: { id },
-      data: { password: await bcrypt.hash(dto.password, 10) },
+      // новый пароль закрывает все прежние входы этой записи
+      data: { password: await bcrypt.hash(dto.password, 10), tokenVersion: { increment: 1 } },
     });
-    return { ok: true };
+    // свой пароль сменил сам владелец — он тоже входит заново
+    return { ok: true, relogin: id === req.user.id };
   }
 
   @Patch(':id/active')
@@ -104,6 +106,11 @@ export class AdminStaffController {
     if (id === req.user.id) throw new BadRequestException('Нельзя отключить самого себя');
     const admin = await this.prisma.admin.findUnique({ where: { id } });
     if (!admin) throw new NotFoundException('Учётная запись не найдена');
-    return this.prisma.admin.update({ where: { id }, data: { isActive: dto.isActive }, select: VIEW });
+    return this.prisma.admin.update({
+      where: { id },
+      // отключение сразу закрывает уже открытые входы
+      data: { isActive: dto.isActive, ...(dto.isActive ? {} : { tokenVersion: { increment: 1 } }) },
+      select: VIEW,
+    });
   }
 }

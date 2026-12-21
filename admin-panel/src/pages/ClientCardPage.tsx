@@ -335,11 +335,11 @@ export const ClientCardPage = () => {
         )}
       </div>
 
-      {/* Впечатления от тренировок */}
+      {/* Отзывы о тренировках */}
       {(client.feedback?.length || 0) > 0 && (
         <div className="bg-white rounded-lg shadow p-5 mb-6">
           <h2 className="font-bold mb-3">
-            Впечатления от тренировок{' '}
+            Отзывы о тренировках{' '}
             <span className="text-gray-400 font-normal text-sm">
               ({client.feedback.length})
             </span>

@@ -162,7 +162,13 @@ export class AuthService {
   }
 
   async loginAdmin(admin: any) {
-    const payload = { sub: admin.id, username: admin.username, role: admin.role, type: 'admin' };
+    const payload = {
+      sub: admin.id,
+      username: admin.username,
+      role: admin.role,
+      type: 'admin',
+      tv: admin.tokenVersion ?? 0,
+    };
     return {
       access_token: this.jwtService.sign(payload),
       admin: {

@@ -52,6 +52,14 @@ const emptyForm = () => ({
 const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
+// Цвета записок-стикеров в разделе «Мои отзывы»
+const STICKERS = [
+  { bg: '#F8EFD2', ink: '#4A4530', dim: '#9A8F62' },
+  { bg: '#E6ECD9', ink: '#3F4732', dim: '#7F8B66' },
+  { bg: '#F6E3D8', ink: '#55402F', dim: '#A8806A' },
+  { bg: '#DDEAF3', ink: '#30475A', dim: '#6E8DA6' },
+]
+
 const fmtLong = (d: string) =>
   new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 // Число с запятой и изменение со знаком: 2,2 и −2,2
@@ -817,10 +825,10 @@ export const ProgressPage = () => {
       {/* Форма впечатления */}
       {showFbForm && (
         <Card className="!rounded-[20px]">
-          <p className="text-[19px] font-bold text-text-primary mb-2">Впечатление от тренировок</p>
-          <p className="text-xs text-text-secondary mb-3">
-            Как прошли тренировки? Что было тяжело, что понравилось, как самочувствие —
-            это увидит тренер.
+          <p className="text-[19px] font-bold text-text-primary mb-2">Новый отзыв</p>
+          <p className="text-[13px] text-text-secondary mb-3">
+            Как самочувствие, как идут тренировки, что получается, а что тяжело. Это прочитает
+            Елена.
           </p>
           <textarea
             value={fbText}
@@ -835,7 +843,7 @@ export const ProgressPage = () => {
               disabled={fbAddMut.isPending || !fbText.trim()}
               className="flex-1 bg-primary text-white py-3.5 rounded-[14px] font-semibold disabled:opacity-50"
             >
-              {fbAddMut.isPending ? 'Отправляю…' : 'Отправить тренеру'}
+              {fbAddMut.isPending ? 'Отправляю…' : 'Отправить Елене'}
             </button>
             <button
               onClick={() => {
@@ -1020,7 +1028,7 @@ export const ProgressPage = () => {
             [
               ['history', 'История замеров', measurements.length, <Ruler key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
               ['photos', 'Все фотоотчёты', photoDays.length, <Camera key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
-              ['feedback', 'Впечатления от тренировок', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
+              ['feedback', 'Отзывы о тренировках', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
             ] as const
           ).map(([key, title, count, icon]) => (
             <button
@@ -1181,9 +1189,10 @@ export const ProgressPage = () => {
 
       {mainView && sub === 'feedback' && (
         <>
-          <h1 className="text-2xl font-bold text-text-primary">Впечатления от тренировок</h1>
+          <h1 className="text-2xl font-bold text-text-primary">Мои отзывы</h1>
           <p className="text-sm text-text-secondary">
-            Напиши Елене, как прошли тренировки: что понравилось, что было тяжело.
+            Поделись с Еленой: как самочувствие, как идут тренировки, что получается, а что
+            тяжело.
           </p>
           <button
             onClick={() => {
@@ -1194,31 +1203,48 @@ export const ProgressPage = () => {
             className="w-full flex items-center justify-center gap-1.5 bg-primary text-white py-3.5 rounded-[14px] font-semibold"
           >
             <Plus className="w-4 h-4" />
-            Написать впечатление
+            Написать отзыв
           </button>
-          <div className="space-y-2">
-            {feedback.map((f) => (
-              <div key={f.id} className="bg-white rounded-[20px] shadow-card p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-text-primary mb-1">{fmtLong(f.createdAt)}</p>
-                    <p className="text-sm text-text-primary whitespace-pre-line">{f.text}</p>
-                  </div>
+          {feedback.length === 0 && (
+            <div className="mx-auto mt-2 w-[78%] rotate-[-1.5deg] rounded-[6px] bg-[#F8EFD2] px-5 pt-7 pb-6 text-center shadow-[0_8px_18px_rgba(60,50,30,.10)] relative">
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-16 h-5 bg-white/70 shadow-sm rotate-[2deg]" />
+              <p className="font-semibold text-[#5E5637]">Здесь будут твои записки</p>
+              <p className="text-[13px] text-[#8A8160] mt-1">Первая появится после отзыва</p>
+            </div>
+          )}
+          {/* Записки-стикеры: мягкие цвета по кругу, лёгкий наклон через одну */}
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 pt-2 px-0.5">
+            {feedback.map((f, i) => {
+              const tone = STICKERS[i % STICKERS.length]
+              return (
+                <div
+                  key={f.id}
+                  className="relative rounded-[6px] px-3.5 pt-5 pb-9 min-h-[150px] shadow-[0_8px_18px_rgba(60,50,30,.10)]"
+                  style={{ background: tone.bg, transform: `rotate(${i % 2 ? 1.2 : -1.2}deg)` }}
+                >
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-4 bg-white/70 shadow-sm" />
+                  <p className="text-[11px] font-semibold uppercase tracking-wide mb-1.5" style={{ color: tone.dim }}>
+                    {fmtLong(f.createdAt)}
+                  </p>
+                  <p className="text-[14px] leading-snug whitespace-pre-line break-words" style={{ color: tone.ink }}>
+                    {f.text}
+                  </p>
                   <button
                     onClick={() => {
-                      if (confirm('Удалить это впечатление?')) fbDelMut.mutate(f.id)
+                      if (confirm('Удалить этот отзыв?')) fbDelMut.mutate(f.id)
                     }}
-                    className="text-gray-300 shrink-0"
+                    aria-label="Удалить отзыв"
+                    className="absolute bottom-2 right-2 p-1.5"
+                    style={{ color: tone.dim }}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </>
       )}
-
 
       {/* Полноэкранный просмотр фото / пары «было-стало» (щипок — зум) */}
       {fullscreen && (
