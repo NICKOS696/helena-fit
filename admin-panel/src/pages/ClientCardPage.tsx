@@ -658,7 +658,7 @@ export const ClientCardPage = () => {
                           }
                         >
                           <AuthImage
-                            src={adminClientsApi.photoFileUrl(id!, p.id)}
+                            src={adminClientsApi.photoFileUrl(id!, p.id, true)}
                             className="aspect-[3/4] w-full object-cover rounded-lg"
                           />
                         </div>
@@ -797,7 +797,7 @@ export const ClientCardPage = () => {
                       {pa ? (
                         <div className="cursor-pointer" onClick={openPair}>
                           <AuthImage
-                            src={adminClientsApi.photoFileUrl(id!, pa.id)}
+                            src={adminClientsApi.photoFileUrl(id!, pa.id, true)}
                             className="aspect-[3/4] w-full object-cover rounded-lg"
                           />
                           <p className="text-center text-xs text-gray-500 mt-1">
@@ -812,7 +812,7 @@ export const ClientCardPage = () => {
                       {pb ? (
                         <div className="cursor-pointer" onClick={openPair}>
                           <AuthImage
-                            src={adminClientsApi.photoFileUrl(id!, pb.id)}
+                            src={adminClientsApi.photoFileUrl(id!, pb.id, true)}
                             className="aspect-[3/4] w-full object-cover rounded-lg"
                           />
                           <p className="text-center text-xs text-gray-500 mt-1">

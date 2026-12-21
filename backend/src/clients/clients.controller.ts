@@ -1,4 +1,5 @@
 import {
+  Query,
   Controller,
   Get,
   Post,
@@ -97,9 +98,12 @@ export class ClientsController {
   async getMyPhotoFile(
     @Request() req,
     @Param('id') id: string,
+    @Query('thumb') thumb: string,
     @Res() res: Response,
   ) {
-    const path = await this.clientsService.getMyPhotoPath(req.user.id, id);
+    const path = await this.clientsService.getMyPhotoPath(req.user.id, id, thumb === '1');
+    // фото по этому адресу не меняется — пусть устройство хранит его и не качает заново
+    res.setHeader('Cache-Control', 'private, max-age=2592000, immutable');
     res.sendFile(path);
   }
 }

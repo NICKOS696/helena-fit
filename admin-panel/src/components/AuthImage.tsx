@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 
+// Миниатюры держим в памяти: при возврате к фото они показываются сразу.
+const thumbCache = new Map<string, string>()
+
 // Приватная картинка: <img> не умеет слать токен — качаем blob через axios.
 export const AuthImage = ({
   src,
@@ -17,6 +20,13 @@ export const AuthImage = ({
   useEffect(() => {
     let objectUrl: string | null = null
     let cancelled = false
+    const isThumb = src.includes('thumb=1')
+    const cached = isThumb ? thumbCache.get(src) : undefined
+    if (cached) {
+      setUrl(cached)
+      setFailed(false)
+      return
+    }
     setUrl(null)
     setFailed(false)
     api
@@ -24,12 +34,13 @@ export const AuthImage = ({
       .then((res) => {
         if (cancelled) return
         objectUrl = URL.createObjectURL(res.data)
+        if (isThumb) thumbCache.set(src, objectUrl)
         setUrl(objectUrl)
       })
       .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      if (objectUrl && !isThumb) URL.revokeObjectURL(objectUrl)
     }
   }, [src])
 

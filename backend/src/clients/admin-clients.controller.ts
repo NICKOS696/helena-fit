@@ -1,4 +1,5 @@
 import {
+  Query,
   Controller,
   Get,
   Post,
@@ -117,9 +118,11 @@ export class AdminClientsController {
   async photoFile(
     @Param('id') id: string,
     @Param('photoId') photoId: string,
+    @Query('thumb') thumb: string,
     @Res() res: Response,
   ) {
-    const path = await this.clientsService.getPhotoPathByTrainer(id, photoId);
+    const path = await this.clientsService.getPhotoPathByTrainer(id, photoId, thumb === '1');
+    res.setHeader('Cache-Control', 'private, max-age=2592000, immutable');
     res.sendFile(path);
   }
 }

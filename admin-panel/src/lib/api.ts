@@ -139,8 +139,8 @@ export const adminClientsApi = {
   },
   deletePhoto: (id: string, photoId: string) =>
     api.delete(`/admin/clients/${id}/photos/${photoId}`),
-  photoFileUrl: (id: string, photoId: string) =>
-    `/admin/clients/${id}/photos/${photoId}/file`,
+  photoFileUrl: (id: string, photoId: string, thumb = false) =>
+    `/admin/clients/${id}/photos/${photoId}/file${thumb ? '?thumb=1' : ''}`,
   // Имя, которое видит тренер (в Telegram бывает ник или смайлик); пустое — вернуть как в Telegram
   updateName: (id: string, name: string) =>
     api.patch(`/admin/clients/${id}/name`, { name }),

@@ -258,6 +258,8 @@ export const ProgressPage = () => {
   const [compareB, setCompareB] = useState('')
   // Какой ракурс показываем в сравнении фото
   const [angle, setAngle] = useState<Angle>('FRONT')
+  // Блок «Фото» свёрнут, пока его не откроют: снимки не видны сразу и не грузятся зря
+  const [photosOpen, setPhotosOpen] = useState(false)
   // Выбранные (ещё не загруженные) фото по ракурсам — грузим по кнопке «Сохранить»
   const [pendingPhotos, setPendingPhotos] = useState<
     Partial<Record<Angle, { file: File; url: string }>>
@@ -764,7 +766,28 @@ export const ProgressPage = () => {
           {/* Фото: один ракурс, было и стало рядом */}
           {photoDays.length > 0 && (
             <section className="bg-white rounded-[20px] shadow-card p-4">
-              <h2 className="font-bold text-text-primary mb-3">Фото</h2>
+              <button
+                onClick={() => setPhotosOpen((v) => !v)}
+                aria-expanded={photosOpen}
+                className="w-full flex items-center gap-3 text-left"
+              >
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-text-primary">Фото</span>
+                  {!photosOpen && (
+                    <span className="block text-[13px] text-text-secondary">
+                      было и стало, четыре ракурса
+                    </span>
+                  )}
+                </span>
+                <span className="text-[13.5px] font-medium text-[#5A6447]">
+                  {photosOpen ? 'Скрыть' : 'Показать'}
+                </span>
+                <ChevronDown
+                  className={`w-[18px] h-[18px] text-text-secondary transition-transform ${photosOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {photosOpen && (
+                <div className="mt-3">
               <div className="flex bg-[#F6F4EF] rounded-xl p-[3px] gap-[3px] mb-3">
                 {ANGLES.map((a) => (
                   <button
@@ -793,7 +816,7 @@ export const ProgressPage = () => {
                       {ph ? (
                         <>
                           <AuthImage
-                            src={clientsApi.photoFileUrl(ph.id)}
+                            src={clientsApi.photoFileUrl(ph.id, true)}
                             className="absolute inset-0 w-full h-full object-cover"
                           />
                           <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/35 text-white flex items-center justify-center pointer-events-none">
@@ -817,6 +840,8 @@ export const ProgressPage = () => {
               <p className="text-[12.5px] text-[#A8A69D] mt-3 pt-3 border-t border-[#EFECE4]">
                 Фото видите только вы и Елена
               </p>
+                </div>
+              )}
             </section>
           )}
         </>
@@ -953,7 +978,7 @@ export const ProgressPage = () => {
                     />
                   ) : existing ? (
                     <AuthImage
-                      src={clientsApi.photoFileUrl(existing.id)}
+                      src={clientsApi.photoFileUrl(existing.id, true)}
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                   ) : (
@@ -1156,7 +1181,7 @@ export const ProgressPage = () => {
                     return (
                       <div key={a.key} className="relative">
                         <AuthImage
-                          src={clientsApi.photoFileUrl(p.id)}
+                          src={clientsApi.photoFileUrl(p.id, true)}
                           className="aspect-[3/4] w-full object-cover rounded-2xl"
                           onClick={() =>
                             setFullscreen({

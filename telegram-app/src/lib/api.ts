@@ -135,7 +135,9 @@ export const clientsApi = {
   },
   deletePhoto: (id: string) => api.delete(`/clients/me/photos/${id}`),
   // Файл фото приватный — грузим blob'ом с токеном (см. AuthImage)
-  photoFileUrl: (id: string) => `/clients/me/photos/${id}/file`,
+  // thumb — лёгкая миниатюра для плиток; без неё — оригинал (полноэкранный просмотр)
+  photoFileUrl: (id: string, thumb = false) =>
+    `/clients/me/photos/${id}/file${thumb ? '?thumb=1' : ''}`,
   // Абонемент: календарь тренировок и заморозки
   getPass: () => api.get('/clients/me/pass'),
   freezeDay: (date: string) => api.post('/clients/me/freeze', { date }),

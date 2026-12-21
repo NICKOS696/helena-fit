@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMeasurementDto } from './dto/measurement.dto';
 import { join, resolve } from 'path';
-import { unlink } from 'fs/promises';
+import { access, mkdir, rename, unlink } from 'fs/promises';
 
 // Приватное хранилище фото (nginx его не раздаёт, доступ только через API)
 export const PRIVATE_UPLOAD_DIR =
@@ -319,9 +319,10 @@ export class ClientsService {
   }
 
   /** Абсолютный путь к файлу фото — только если фото принадлежит этому клиенту */
-  async getMyPhotoPath(userId: string, photoId: string) {
+  async getMyPhotoPath(userId: string, photoId: string, thumb = false) {
     const profile = await this.requireActiveProfile(userId);
-    return this.photoPath(profile.id, photoId);
+    const path = await this.photoPath(profile.id, photoId);
+    return thumb ? this.thumbFor(path) : path;
   }
 
   /** Фото клиента (тренер) */
@@ -344,8 +345,55 @@ export class ClientsService {
     return this.removePhoto(profileId, photoId);
   }
 
-  async getPhotoPathByTrainer(profileId: string, photoId: string) {
-    return this.photoPath(profileId, photoId);
+  async getPhotoPathByTrainer(profileId: string, photoId: string, thumb = false) {
+    const path = await this.photoPath(profileId, photoId);
+    return thumb ? this.thumbFor(path) : path;
+  }
+
+  /** Путь к миниатюре рядом с оригиналом (в той же закрытой папке). */
+  private thumbPathOf(original: string) {
+    const name = original.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
+    return resolve(PRIVATE_UPLOAD_DIR, 'thumbs', `${name}.jpg`);
+  }
+
+  /**
+   * Миниатюра для плиток (720px по ширине): делается один раз при первом показе
+   * и лежит в закрытой папке рядом с оригиналами. Оригинал не меняется. Если
+   * сделать не вышло — отдаём оригинал, фото всё равно покажется.
+   */
+  private async thumbFor(original: string): Promise<string> {
+    const out = this.thumbPathOf(original);
+    try {
+      await access(out);
+      return out;
+    } catch {
+      /* миниатюры ещё нет */
+    }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const sharp = require('sharp');
+      await mkdir(resolve(PRIVATE_UPLOAD_DIR, 'thumbs'), { recursive: true });
+      const tmp = `${out}.${process.pid}.${Date.now()}.tmp`;
+      await sharp(original)
+        .rotate() // учесть поворот из данных камеры
+        .resize({ width: 720, withoutEnlargement: true })
+        .jpeg({ quality: 78 })
+        .toFile(tmp);
+      await rename(tmp, out);
+      return out;
+    } catch {
+      return original;
+    }
+  }
+
+  private async dropFile(filePath: string) {
+    for (const p of [join(PRIVATE_UPLOAD_DIR, filePath), this.thumbPathOf(filePath)]) {
+      try {
+        await unlink(p);
+      } catch {
+        /* файла может уже не быть */
+      }
+    }
   }
 
   private listPhotos(clientId: string) {
@@ -385,11 +433,7 @@ export class ClientsService {
     });
     for (const o of olds) {
       await this.prisma.clientPhoto.delete({ where: { id: o.id } });
-      try {
-        await unlink(join(PRIVATE_UPLOAD_DIR, o.filePath));
-      } catch {
-        /* файла может уже не быть */
-      }
+      await this.dropFile(o.filePath);
     }
     return this.prisma.clientPhoto.create({
       data: {
@@ -410,11 +454,7 @@ export class ClientsService {
     if (!photo) throw new NotFoundException('Фото не найдено');
     await this.prisma.clientPhoto.delete({ where: { id: photo.id } });
     // Файл убираем тоже; если его уже нет — не падаем
-    try {
-      await unlink(join(PRIVATE_UPLOAD_DIR, photo.filePath));
-    } catch {
-      /* файл мог быть удалён раньше */
-    }
+    await this.dropFile(photo.filePath);
     return { success: true };
   }
 
