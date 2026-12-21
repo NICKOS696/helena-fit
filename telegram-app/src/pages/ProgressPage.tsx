@@ -302,6 +302,7 @@ export const ProgressPage = () => {
   const [angle, setAngle] = useState<Angle>('FRONT')
   // Блок «Фото» свёрнут, пока его не откроют: снимки не видны сразу и не грузятся зря
   const [photosOpen, setPhotosOpen] = useState(false)
+  const [measOpen, setMeasOpen] = useState(false)
   // Даты фото можно выбрать отдельно; пусто — берём ближайшие к датам замеров
   const [photoCmpA, setPhotoCmpA] = useState('')
   const [photoCmpB, setPhotoCmpB] = useState('')
@@ -732,7 +733,28 @@ export const ProgressPage = () => {
           ) : (
             measurements.length > 0 && (
               <section className="bg-white rounded-[20px] shadow-card px-4 pt-4 pb-1.5">
-                <h2 className="font-bold text-text-primary mb-3">Замеры</h2>
+                <button
+                  onClick={() => setMeasOpen((v) => !v)}
+                  aria-expanded={measOpen}
+                  className={`w-full flex items-center gap-3 text-left ${measOpen ? '' : 'pb-2.5'}`}
+                >
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-text-primary">Замеры</span>
+                    {!measOpen && (
+                      <span className="block text-[13px] text-text-secondary">
+                        {twoMeas ? 'было и стало, сравни любые две даты' : 'твои объёмы в сантиметрах'}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[13.5px] font-medium text-[#5A6447]">
+                    {measOpen ? 'Скрыть' : 'Показать'}
+                  </span>
+                  <ChevronDown
+                    className={`w-[18px] h-[18px] text-text-secondary transition-transform ${measOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {measOpen && (
+                  <div className="mt-3">
                 {twoMeas && (
                   <DateBar
                     className="mb-1"
@@ -799,6 +821,8 @@ export const ProgressPage = () => {
                   История замеров
                   <ChevronDown className="w-4 h-4 -rotate-90 text-[#B9B6AC]" />
                 </button>
+                  </div>
+                )}
               </section>
             )
           )}
@@ -843,22 +867,6 @@ export const ProgressPage = () => {
                   onChange: set,
                 }))}
               />
-              <div className="flex bg-[#F6F4EF] rounded-xl p-[3px] gap-[3px] mb-3">
-                {ANGLES.map((a) => (
-                  <button
-                    key={a.key}
-                    onClick={() => setAngle(a.key)}
-                    aria-pressed={angle === a.key}
-                    className={`flex-1 py-2 rounded-[9px] text-[13.5px] font-semibold transition-colors ${
-                      angle === a.key
-                        ? 'bg-white text-text-primary shadow-[0_1px_3px_rgba(60,50,30,.12)]'
-                        : 'text-[#7C7B73]'
-                    }`}
-                  >
-                    {a.short}
-                  </button>
-                ))}
-              </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {(
                   [
@@ -886,6 +894,22 @@ export const ProgressPage = () => {
                       )}
                     </div>
                   </div>
+                ))}
+              </div>
+              <div className="flex bg-[#F6F4EF] rounded-xl p-[3px] gap-[3px] mt-3">
+                {ANGLES.map((a) => (
+                  <button
+                    key={a.key}
+                    onClick={() => setAngle(a.key)}
+                    aria-pressed={angle === a.key}
+                    className={`flex-1 py-2 rounded-[9px] text-[13.5px] font-semibold transition-colors ${
+                      angle === a.key
+                        ? 'bg-white text-text-primary shadow-[0_1px_3px_rgba(60,50,30,.12)]'
+                        : 'text-[#7C7B73]'
+                    }`}
+                  >
+                    {a.short}
+                  </button>
                 ))}
               </div>
               <p className="text-[12.5px] text-[#A8A69D] mt-3">Фото видите только вы и Елена</p>
