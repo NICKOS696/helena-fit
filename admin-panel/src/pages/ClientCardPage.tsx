@@ -945,23 +945,6 @@ export const ClientCardPage = () => {
       </Fold>
 
 
-      {/* Отзывы и самочувствие: записки, как у клиентки */}
-      {(client.feedback?.length || 0) > 0 && (
-        <button onClick={() => openSub('feedback')} className={`${CARD} w-full flex items-center gap-3.5 px-4 py-3.5 text-left`}>
-          <span className="relative w-[46px] h-[40px] shrink-0">
-            <span className="absolute left-0 top-1.5 w-[34px] h-[34px] rounded-[5px] bg-[#E6ECD9] rotate-[-9deg] shadow-[0_3px_8px_rgba(60,50,30,.10)]" />
-            <span className="absolute left-[11px] top-0.5 w-[34px] h-[34px] rounded-[5px] bg-[#F8EFD2] rotate-[7deg] shadow-[0_3px_8px_rgba(60,50,30,.12)]" />
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block font-bold text-gray-900">Отзывы и самочувствие</span>
-            <span className="block text-[13px] text-gray-500">
-              Записок от клиентки: {client.feedback.length}
-            </span>
-          </span>
-          <ChevronDown className="w-[18px] h-[18px] text-[#B9B6AC] -rotate-90 shrink-0" />
-        </button>
-      )}
-
       {/* ===== Замеры: сравнение двух дат, как в кабинете клиентки ===== */}
       <Fold
         title={
@@ -1133,6 +1116,23 @@ export const ClientCardPage = () => {
           <ChevronDown className="w-4 h-4 -rotate-90 text-[#B9B6AC]" />
         </button>
       </Fold>
+
+      {/* Отзывы и самочувствие: записки, как у клиентки */}
+      {(client.feedback?.length || 0) > 0 && (
+        <button onClick={() => openSub('feedback')} className={`${CARD} w-full flex items-center gap-3.5 px-4 py-3.5 text-left`}>
+          <span className="relative w-[46px] h-[40px] shrink-0">
+            <span className="absolute left-0 top-1.5 w-[34px] h-[34px] rounded-[5px] bg-[#E6ECD9] rotate-[-9deg] shadow-[0_3px_8px_rgba(60,50,30,.10)]" />
+            <span className="absolute left-[11px] top-0.5 w-[34px] h-[34px] rounded-[5px] bg-[#F8EFD2] rotate-[7deg] shadow-[0_3px_8px_rgba(60,50,30,.12)]" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-bold text-gray-900">Отзывы и самочувствие</span>
+            <span className="block text-[13px] text-gray-500">
+              Записок от клиентки: {client.feedback.length}
+            </span>
+          </span>
+          <ChevronDown className="w-[18px] h-[18px] text-[#B9B6AC] -rotate-90 shrink-0" />
+        </button>
+      )}
 
       {viewer}
     </div>
