@@ -1,60 +1,54 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTelegram } from '@/providers/TelegramProvider'
 import { getTelegramUser } from '@/lib/telegram'
 import { usersApi } from '@/lib/api'
-import { pluralize } from '@/utils/plural'
-import { Card } from '@/components/Card'
+import { hasNativeBack } from '@/components/HeaderBack'
+import { tg } from '@/lib/telegram'
 import { CalorieCalculator } from '@/components/CalorieCalculator'
-import { User, Dumbbell, UtensilsCrossed, Receipt, MessageCircle, ChevronDown, ChevronRight } from 'lucide-react'
+import { User, Dumbbell, UtensilsCrossed, Receipt, MessageCircle, ChevronRight, Calculator, ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-// Единая сворачиваемая секция профиля: иконка в круге, заголовок, подпись
-const Section = ({
+// Строка-переход на отдельный экран профиля
+const Row = ({
   icon,
   title,
   subtitle,
   count,
-  children,
+  onClick,
 }: {
   icon: ReactNode
   title: string
   subtitle: string
   count?: number
-  children: ReactNode
-}) => {
-  const [open, setOpen] = useState(false)
-  return (
-    <Card className="!p-0 !rounded-[20px] overflow-hidden">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
-      >
-        <span className="text-[#5A6447] shrink-0">{icon}</span>
-        <span className="flex-1 min-w-0">
-          <span className="block font-bold text-text-primary">{title}</span>
-          {!open && <span className="block text-[13px] text-text-secondary">{subtitle}</span>}
-        </span>
-        {typeof count === 'number' && count > 0 && !open && (
-          <span className="min-w-[24px] h-6 px-2 rounded-full bg-[#EEF1E6] text-[#5A6447] text-[12.5px] font-semibold flex items-center justify-center">
-            {count}
-          </span>
-        )}
-        {open && <span className="text-[13.5px] font-medium text-[#5A6447]">Скрыть</span>}
-        <ChevronDown
-          className={`w-[18px] h-[18px] text-text-secondary transition-transform shrink-0 ${
-            open ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      {open && <div className="px-4 pb-4 pt-0.5">{children}</div>}
-    </Card>
-  )
+  onClick: () => void
+}) => (
+  <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-[#F6F4EF]">
+    <span className="text-[#5A6447] shrink-0">{icon}</span>
+    <span className="flex-1 min-w-0">
+      <span className="block text-[15px] font-semibold text-text-primary">{title}</span>
+      <span className="block text-[13px] text-text-secondary truncate">{subtitle}</span>
+    </span>
+    {typeof count === 'number' && count > 0 && (
+      <span className="min-w-[24px] h-6 px-2 rounded-full bg-[#EEF1E6] text-[#5A6447] text-[12.5px] font-semibold flex items-center justify-center">
+        {count}
+      </span>
+    )}
+    <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
+  </button>
+)
+
+const SUB_TITLES: Record<string, string> = {
+  calculator: 'Калькулятор КБЖУ',
+  workouts: 'Мои тренировки',
+  recipes: 'Мои рецепты',
+  purchases: 'История покупок',
 }
 
 export const ProfilePage = () => {
+  // Разделы профиля — отдельные адреса (/profile/purchases и т.д.), чтобы работали «Назад» и свайп
+  const { section: sub } = useParams()
   const { user } = useTelegram()
   // Имя и фото берём из Telegram (first_name / photo_url), а если их там нет —
   // из нашего профиля на сервере (firstName / photoUrl)
@@ -65,6 +59,21 @@ export const ProfilePage = () => {
   const photoUrl = tgUser?.photo_url || user?.photoUrl || user?.photo_url || ''
   const [photoFailed, setPhotoFailed] = useState(false)
   const navigate = useNavigate()
+  const open = (key: string) => {
+    navigate(`/profile/${key}`)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    const bb = (tg as any)?.BackButton
+    if (!bb || !sub) return
+    const handler = () => navigate(-1)
+    bb.onClick(handler)
+    bb.show()
+    return () => {
+      bb.hide()
+      bb.offClick(handler)
+    }
+  }, [sub, navigate])
 
   const { data: profileData } = useQuery({
     queryKey: ['profile'],
@@ -87,75 +96,25 @@ export const ProfilePage = () => {
 
   return (
     <div className="p-4 space-y-3">
-      {/* Шапка в стиле кабинета: оливковая карточка с именем и покупками */}
-      <section
-        className="relative overflow-hidden rounded-[20px] text-white p-[18px] shadow-card"
-        style={{ background: 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)' }}
-      >
-        <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
-        <svg
-          viewBox="0 0 120 120"
-          aria-hidden
-          className="absolute -right-[22px] -top-[18px] h-[92%] w-auto text-white opacity-[0.11] pointer-events-none"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="10"
-          strokeLinecap="round"
-        >
-          <path d="M60 8A52 52 0 1 1 14 36" />
-          <path d="M60 26A34 34 0 1 1 26 60" opacity=".8" />
-          <path d="M60 44A16 16 0 1 1 46 68" opacity=".6" />
-        </svg>
-        <div className="relative flex items-center gap-3.5">
-          {photoUrl && !photoFailed ? (
-            <img
-              src={photoUrl}
-              alt={firstName}
-              onError={() => setPhotoFailed(true)}
-              className="w-[60px] h-[60px] rounded-full object-cover bg-white/20 ring-2 ring-white/70"
-            />
-          ) : (
-            <div className="w-[60px] h-[60px] rounded-full bg-white/20 ring-2 ring-white/70 flex items-center justify-center">
-              <User className="w-7 h-7 text-white" />
-            </div>
+      {sub && (
+        <>
+          {!hasNativeBack() && (
+            <button
+              onClick={() => navigate('/profile')}
+              className="flex items-center gap-1 text-sm text-text-secondary"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Профиль
+            </button>
           )}
-          <div className="min-w-0">
-            <h2 className="text-[22px] leading-tight font-bold truncate">
-              {`${firstName} ${lastName}`.trim() || 'Пользователь'}
-            </h2>
-            {profile?.phoneNumber && (
-              <p className="text-white/85 text-[13.5px]">{profile.phoneNumber}</p>
-            )}
-            {username && <p className="text-white/85 text-[13.5px] truncate">@{username}</p>}
-          </div>
-        </div>
-        <div className="relative flex gap-2 mt-4">
-          {(
-            [
-              ['Тренировки', access?.workouts?.length || 0],
-              ['Рецепты', access?.recipes?.length || 0],
-            ] as const
-          ).map(([label, n]) => (
-            <div key={label} className="flex-1 flex items-center gap-2.5 rounded-[13px] bg-white/[0.16] px-3 py-2">
-              <span className="text-[22px] leading-none font-bold tabular-nums">{n}</span>
-              <span className="text-[12px] leading-tight text-white/90">
-                {label}
-                <br />
-                {pluralize(n, 'сборник', 'сборника', 'сборников')}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+          <h1 className="text-2xl font-bold text-text-primary">{SUB_TITLES[sub] || 'Профиль'}</h1>
+        </>
+      )}
 
-      <CalorieCalculator />
+      {sub === 'calculator' && <CalorieCalculator bare />}
 
-      <Section
-        icon={<Dumbbell className="w-[20px] h-[20px]" strokeWidth={1.9} />}
-        title="Мои тренировки"
-        subtitle="Купленные сборники тренировок"
-        count={access?.workouts?.length}
-      >
+      {sub === 'workouts' && (
+        <div className="bg-white rounded-[20px] shadow-card p-4">
         {access?.workouts?.length > 0 ? (
           <div className="space-y-2">
             {access.workouts.map((workout: any) => (
@@ -179,14 +138,11 @@ export const ProfilePage = () => {
         ) : (
           <p className="text-text-secondary text-sm">У вас пока нет купленных тренировок</p>
         )}
-      </Section>
+        </div>
+      )}
 
-      <Section
-        icon={<UtensilsCrossed className="w-[20px] h-[20px]" strokeWidth={1.9} />}
-        title="Мои рецепты"
-        subtitle="Купленные сборники рецептов"
-        count={access?.recipes?.length}
-      >
+      {sub === 'recipes' && (
+        <div className="bg-white rounded-[20px] shadow-card p-4">
         {access?.recipes?.length > 0 ? (
           <div className="space-y-2">
             {access.recipes.map((recipe: any) => (
@@ -210,14 +166,11 @@ export const ProfilePage = () => {
         ) : (
           <p className="text-text-secondary text-sm">У вас пока нет купленных рецептов</p>
         )}
-      </Section>
+        </div>
+      )}
 
-      <Section
-        icon={<Receipt className="w-[20px] h-[20px]" strokeWidth={1.9} />}
-        title="История покупок"
-        subtitle="Платежи и их статусы"
-        count={transactions.length}
-      >
+      {sub === 'purchases' && (
+        <div className="bg-white rounded-[20px] shadow-card p-4">
         {transactions.length > 0 ? (
           <div className="space-y-3">
             {transactions.map((transaction: any) => (
@@ -256,7 +209,85 @@ export const ProfilePage = () => {
         ) : (
           <p className="text-text-secondary text-sm">История покупок пуста</p>
         )}
-      </Section>
+        </div>
+      )}
+
+      {!sub && (
+        <>
+      {/* Шапка в стиле кабинета: оливковая карточка с именем и покупками */}
+      <section
+        className="relative overflow-hidden rounded-[20px] text-white p-[18px] shadow-card"
+        style={{ background: 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)' }}
+      >
+        <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
+        <svg
+          viewBox="0 0 120 120"
+          aria-hidden
+          className="absolute -right-[20px] -top-[16px] h-[135%] w-auto text-white opacity-[0.11] pointer-events-none"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="10"
+          strokeLinecap="round"
+        >
+          <path d="M60 8A52 52 0 1 1 14 36" />
+          <path d="M60 26A34 34 0 1 1 26 60" opacity=".8" />
+          <path d="M60 44A16 16 0 1 1 46 68" opacity=".6" />
+        </svg>
+        <div className="relative flex items-center gap-3.5">
+          {photoUrl && !photoFailed ? (
+            <img
+              src={photoUrl}
+              alt={firstName}
+              onError={() => setPhotoFailed(true)}
+              className="w-[60px] h-[60px] rounded-full object-cover bg-white/20 ring-2 ring-white/70"
+            />
+          ) : (
+            <div className="w-[60px] h-[60px] rounded-full bg-white/20 ring-2 ring-white/70 flex items-center justify-center">
+              <User className="w-7 h-7 text-white" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <h2 className="text-[22px] leading-tight font-bold truncate">
+              {`${firstName} ${lastName}`.trim() || 'Пользователь'}
+            </h2>
+            {profile?.phoneNumber && (
+              <p className="text-white/85 text-[13.5px]">{profile.phoneNumber}</p>
+            )}
+            {username && <p className="text-white/85 text-[13.5px] truncate">@{username}</p>}
+          </div>
+        </div>
+      </section>
+
+
+      <div className="bg-white rounded-[20px] shadow-card divide-y divide-[#EFECE4] overflow-hidden">
+        <Row
+          icon={<Calculator className="w-[20px] h-[20px]" strokeWidth={1.9} />}
+          title="Калькулятор КБЖУ"
+          subtitle="Дневная норма калорий и воды"
+          onClick={() => open('calculator')}
+        />
+        <Row
+          icon={<Dumbbell className="w-[20px] h-[20px]" strokeWidth={1.9} />}
+          title="Мои тренировки"
+          subtitle="Купленные сборники тренировок"
+          count={access?.workouts?.length}
+          onClick={() => open('workouts')}
+        />
+        <Row
+          icon={<UtensilsCrossed className="w-[20px] h-[20px]" strokeWidth={1.9} />}
+          title="Мои рецепты"
+          subtitle="Купленные сборники рецептов"
+          count={access?.recipes?.length}
+          onClick={() => open('recipes')}
+        />
+        <Row
+          icon={<Receipt className="w-[20px] h-[20px]" strokeWidth={1.9} />}
+          title="История покупок"
+          subtitle="Платежи и их статусы"
+          count={transactions.length}
+          onClick={() => open('purchases')}
+        />
+      </div>
 
       <button
         onClick={() => {
@@ -281,6 +312,8 @@ export const ProfilePage = () => {
         </span>
         <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
       </button>
+        </>
+      )}
     </div>
   )
 }

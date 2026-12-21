@@ -488,7 +488,7 @@ export const WorkoutCollectionPage = () => {
           <StickyBuyBar
             price={collection.finalPrice}
             oldPrice={collection.price}
-            label={isPaymentLoading ? 'Создание платежа...' : 'Купить сборник'}
+            label={isPaymentLoading ? 'Секунду…' : 'Купить'}
             disabled={isPaymentLoading}
             onClick={() => setShowPayMethods(true)}
           />

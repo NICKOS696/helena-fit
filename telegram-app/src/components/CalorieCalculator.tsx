@@ -49,7 +49,7 @@ const goalOptions: { value: Goal; label: string; multiplier: number }[] = [
   { value: 'gain', label: 'Набор массы', multiplier: 1.15 },
 ]
 
-export const CalorieCalculator = () => {
+export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
   const [form, setForm] = useState<FormState>({
     age: '',
     gender: 'female',
@@ -59,7 +59,8 @@ export const CalorieCalculator = () => {
     goal: 'maintain',
   })
   const [result, setResult] = useState<Result | null>(null)
-  const [open, setOpen] = useState(false)
+  // bare — калькулятор на отдельном экране: без шапки-кнопки, форма сразу открыта
+  const [open, setOpen] = useState(bare)
 
   useEffect(() => {
     try {
@@ -112,6 +113,7 @@ export const CalorieCalculator = () => {
 
   return (
     <Card className="!p-0 !rounded-[20px] overflow-hidden">
+      {!bare && (
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -133,9 +135,10 @@ export const CalorieCalculator = () => {
           }`}
         />
       </button>
+      )}
 
       {open && (
-        <form onSubmit={calculate} className="px-4 pb-4 pt-1 space-y-3.5">
+        <form onSubmit={calculate} className={`px-4 pb-4 space-y-3.5 ${bare ? 'pt-4' : 'pt-1'}`}>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-text-secondary mb-1.5">
