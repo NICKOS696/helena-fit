@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MarkKind, PassInput, summarize, todayIso } from './pass-schedule';
 
 /**
  * Напоминания клиентам тренера («Мой прогресс») от лица Елены.
@@ -21,6 +22,9 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const API_BASE = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
 const OWNER_TELEGRAM_ID = process.env.OWNER_TELEGRAM_ID || '89761488';
+// Кому приходит сводка «пора продлить» — личный Telegram тренера (Елена)
+const TRAINER_TELEGRAM_ID = process.env.TRAINER_TELEGRAM_ID || '449178486';
+const PASS_LOW_LEFT = 2; // напоминаем, когда в абонементе осталось столько тренировок
 const TZ_OFFSET_HOURS = 5; // Ташкент, UTC+5 (без перехода на летнее время)
 const SEND_HOUR = 10; // отправляем после 10:00 по Ташкенту
 const DAY = 24 * 3600 * 1000;
@@ -44,7 +48,18 @@ interface Planned {
   kind: string;
   dueKey: string;
   text: string;
+  /** куда ведёт кнопка под сообщением */
+  page?: 'progress' | 'cabinet';
+  /** строка для сводки тренеру (только PASS_LOW) */
+  trainerLine?: string;
 }
+
+const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const isoShort = (iso: string) => {
+  const [, m, d] = iso.split('-').map(Number);
+  return `${d} ${MONTHS_GEN[m - 1]}`;
+};
+const trainings = (n: number) => (n === 1 ? 'тренировка' : 'тренировки');
 
 /** Начало «ташкентских» суток для момента времени, в виде номера дня. */
 const dayNumber = (d: Date) =>
@@ -84,6 +99,12 @@ export const REMINDER_TEXTS = {
     withName(name, `привет! Через 2 дня, ${date}, жду твои новые замеры и фотоотчёт. Готовь сантиметровую ленту 📏😉`),
   monthlyDay: (name: string) =>
     withName(name, 'сегодня день замеров! 💪 Утром натощак — замеры, фото, и всё в «Мой прогресс». Посмотрим, что изменилось за месяц!'),
+  // Абонемент заканчивается (текст согласован с владельцем 21.12.2026)
+  passLow: (name: string, left: number, end: string) =>
+    withName(
+      name,
+      `в абонементе ${left === 1 ? 'осталась' : 'осталось'} ${left} ${trainings(left)}, последняя ${end}. Чтобы не прерываться, напишите мне, продлим заранее 🌿`,
+    ),
   monthlyLate: (name: string) =>
     withName(name, 'я всё вижу 👀 Замеров за этот месяц пока нет. Лента сама себя не обернёт — найди 5 минут сегодня, и я от тебя отстану 😄🌿'),
 };
@@ -141,14 +162,52 @@ export class ClientRemindersService implements OnModuleInit, OnModuleDestroy {
         user: { select: { telegramId: true, firstName: true, tgStatus: true } },
         measurements: { orderBy: { date: 'desc' }, take: 1, select: { date: true } },
         reminders: { orderBy: { sentAt: 'desc' } },
+        passes: true,
+        sessionMarks: true,
       },
     });
+    const todayStr = todayIso(now);
 
     const out: Planned[] = [];
     for (const c of clients) {
       if (!c.user?.telegramId) continue;
       const name = (c.user.firstName || '').trim();
       const base = { clientId: c.id, telegramId: c.user.telegramId, name };
+
+      // Абонемент: осталось 2 тренировки или меньше — одно напоминание на абонемент
+      const passes = ((c as any).passes || []) as PassInput[];
+      if (passes.length) {
+        const marks: Record<string, MarkKind> = {};
+        for (const m of (c as any).sessionMarks || []) marks[m.date] = m.kind;
+        const s = summarize(passes, marks, todayStr);
+        if (
+          s.left > 0 &&
+          s.left <= PASS_LOW_LEFT &&
+          s.currentPassId &&
+          s.end &&
+          !c.reminders.some((r) => r.kind === 'PASS_LOW' && r.dueKey === s.currentPassId)
+        ) {
+          const shown =
+            ((c as any).displayName || '').trim() ||
+            ((c as any).questionnaire?.fullName || '').trim() ||
+            name ||
+            'Без имени';
+          out.push({
+            ...base,
+            // если тренер вписал имя сам — обращаемся по его первому слову
+            name: ((c as any).displayName || '').trim().split(/\s+/)[0] || name,
+            kind: 'PASS_LOW',
+            dueKey: s.currentPassId,
+            text: REMINDER_TEXTS.passLow(
+              ((c as any).displayName || '').trim().split(/\s+/)[0] || name,
+              s.left,
+              isoShort(s.end),
+            ),
+            page: 'cabinet',
+            trainerLine: `${shown} (осталось ${s.left}, до ${isoShort(s.end)})`,
+          });
+        }
+      }
       const last = c.measurements[0]?.date;
 
       if (!last) {
@@ -209,12 +268,13 @@ export class ClientRemindersService implements OnModuleInit, OnModuleDestroy {
         false,
       );
       for (const p of planned) {
-        await this.send(OWNER_TELEGRAM_ID, `🧪 Кому: ${p.name || 'без имени'} (${p.kind})\n\n${p.text}`, true);
+        await this.send(OWNER_TELEGRAM_ID, `🧪 Кому: ${p.name || 'без имени'} (${p.kind})\n\n${p.text}`, true, p.page);
         await new Promise((r) => setTimeout(r, 300));
       }
       return;
     }
 
+    const renew: string[] = [];
     for (const p of planned) {
       // Сначала занимаем «слот» в журнале: уникальный индекс не даст отправить дважды
       let logId: string;
@@ -226,18 +286,28 @@ export class ClientRemindersService implements OnModuleInit, OnModuleDestroy {
       } catch {
         continue; // уже отправляли
       }
-      const ok = await this.send(p.telegramId, p.text, true);
+      const ok = await this.send(p.telegramId, p.text, true, p.page);
       if (!ok) {
         // Не дошло — освобождаем слот, попробуем в следующий заход
         await this.prisma.clientReminder.delete({ where: { id: logId } }).catch(() => {});
       } else {
         this.logger.log(`Reminder ${p.kind} (${p.dueKey}) sent to client ${p.clientId}`);
+        if (p.trainerLine) renew.push(p.trainerLine);
       }
       await new Promise((r) => setTimeout(r, 300));
     }
+    // Сводка тренеру: кому сегодня ушло «абонемент заканчивается»
+    if (renew.length) {
+      await this.send(TRAINER_TELEGRAM_ID, `Пора продлить: ${renew.join(', ')}.`, false);
+    }
   }
 
-  private async send(chatId: string, text: string, withButton: boolean): Promise<boolean> {
+  private async send(
+    chatId: string,
+    text: string,
+    withButton: boolean,
+    page: 'progress' | 'cabinet' = 'progress',
+  ): Promise<boolean> {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     if (!token) return false;
     // TELEGRAM_APP_URL может содержать несколько адресов через запятую (для CORS) — берём первый
@@ -245,7 +315,13 @@ export class ClientRemindersService implements OnModuleInit, OnModuleDestroy {
     const body: any = { chat_id: chatId, text };
     if (withButton && appUrl.startsWith('https://')) {
       body.reply_markup = {
-        inline_keyboard: [[{ text: 'Открыть «Мой прогресс»', web_app: { url: `${appUrl}/progress` } }]],
+        inline_keyboard: [
+          [
+            page === 'cabinet'
+              ? { text: 'Открыть кабинет', web_app: { url: `${appUrl}/cabinet` } }
+              : { text: 'Открыть «Мой прогресс»', web_app: { url: `${appUrl}/progress` } },
+          ],
+        ],
       };
     }
     const controller = new AbortController();

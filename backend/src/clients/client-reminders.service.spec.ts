@@ -63,4 +63,29 @@ describe('ClientRemindersService.plan', () => {
     expect(await planFor([c], '2026-11-22T06:00:00Z')).toHaveLength(0);
     expect((await planFor([c], '2026-12-19T06:00:00Z'))[0]).toMatchObject({ kind: 'MONTHLY_PRE', dueKey: '2026-12-21' });
   });
+
+  it('pass with 2 sessions left: one reminder per pass, with the end date', async () => {
+    // 12 занятий вт/чт/сб с 1 декабря кончаются 26-го; 22-го впереди 22, 24, 26 — рано
+    const pass = { id: 'p1', total: 12, startDate: '2026-12-01', days: [2, 4, 6], freezes: 2 };
+    const base = { measurements: [{ date: d('2026-12-20T06:00:00Z') }], passes: [pass], sessionMarks: [] };
+    const early = await planFor([client(base)], '2026-12-22T06:00:00Z');
+    expect(early.filter((p) => p.kind === 'PASS_LOW')).toHaveLength(0);
+    // 23-го впереди 24 и 26
+    const due = (await planFor([client(base)], '2026-12-23T06:00:00Z')).filter((p) => p.kind === 'PASS_LOW');
+    expect(due).toHaveLength(1);
+    expect(due[0].dueKey).toBe('p1');
+    expect(due[0].text).toBe(
+      'Анна, в абонементе осталось 2 тренировки, последняя 26 декабря. Чтобы не прерываться, напишите мне, продлим заранее 🌿',
+    );
+    expect(due[0].trainerLine).toBe('Анна (осталось 2, до 26 декабря)');
+    // уже отправляли по этому абонементу — второй раз не шлём
+    const again = await planFor(
+      [client({ ...base, reminders: [{ kind: 'PASS_LOW', dueKey: 'p1', sentAt: d('2026-12-23T06:00:00Z') }] })],
+      '2026-12-25T06:00:00Z',
+    );
+    expect(again.filter((p) => p.kind === 'PASS_LOW')).toHaveLength(0);
+    // абонемент закончился — тоже молчим
+    const over = await planFor([client(base)], '2026-12-28T06:00:00Z');
+    expect(over.filter((p) => p.kind === 'PASS_LOW')).toHaveLength(0);
+  });
 });
