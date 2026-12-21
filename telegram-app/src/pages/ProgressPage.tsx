@@ -79,16 +79,16 @@ const DateBar = ({
     onChange: (v: string) => void
   }[]
 }) => (
-  <div className={`flex items-center px-4 py-2.5 ${className}`}>
+  <div className={`flex items-center px-3 h-[40px] ${className}`}>
     {sides.map((sd, i) => (
       <div key={sd.label} className="contents">
-        {i === 1 && <span className="px-3 text-[#C9C6BB]">→</span>}
-        <label className="relative flex-1 min-w-0 block">
-          <span className="block text-[12px] text-text-secondary leading-tight">{sd.label}</span>
-          <span className="flex items-center justify-between gap-1 text-[15px] font-semibold text-text-primary">
-            <span className="truncate">{sd.text}</span>
-            <ChevronDown className="w-[18px] h-[18px] text-text-secondary shrink-0" />
+        {i === 1 && <span className="px-1.5 text-[13px] text-[#C9C6BB]">→</span>}
+        {/* «было»/«стало» не пишем: стрелка между датами говорит то же, а строка выходит тоньше */}
+        <label className="relative flex-1 min-w-0 flex items-center gap-0.5">
+          <span className="flex-1 min-w-0 truncate text-[14px] font-medium text-text-primary">
+            {sd.text}
           </span>
+          <ChevronDown className="w-3.5 h-3.5 text-[#B9B6AC] shrink-0" />
           <select
             aria-label={sd.label}
             value={sd.value}
@@ -726,40 +726,37 @@ export const ProgressPage = () => {
             </button>
           </div>
 
-          {/* Было → стало: одни даты для замеров и фото */}
-          {twoMeas && (
-            <DateBar
-              className="bg-white rounded-2xl shadow-card"
-              sides={(
-                [
-                  ['было', mA, setCompareA],
-                  ['стало', mB, setCompareB],
-                ] as const
-              ).map(([label, m, set]) => ({
-                label,
-                text: fmtLong(m.date),
-                value: m.id,
-                options: [...measurements].reverse().map((x) => ({ value: x.id, text: fmtDate(x.date) })),
-                onChange: set,
-              }))}
-            />
-          )}
-
           {/* Замеры */}
           {isLoading ? (
             <div className="animate-pulse bg-white rounded-[20px] h-40" />
           ) : (
             measurements.length > 0 && (
               <section className="bg-white rounded-[20px] shadow-card px-4 pt-4 pb-1.5">
-                <div className="flex items-baseline gap-2 mb-1">
-                  <h2 className="flex-1 font-bold text-text-primary">Замеры</h2>
-                  {twoMeas && (
-                    <>
-                      <span className="text-[12px] text-[#A8A69D] whitespace-nowrap">было → стало</span>
-                      <span className="w-12 text-right text-[12px] text-[#A8A69D]">разница</span>
-                    </>
-                  )}
-                </div>
+                <h2 className="font-bold text-text-primary mb-3">Замеры</h2>
+                {twoMeas && (
+                  <DateBar
+                    className="bg-[#F6F4EF] rounded-xl mb-1"
+                    sides={(
+                      [
+                        ['было', mA, setCompareA],
+                        ['стало', mB, setCompareB],
+                      ] as const
+                    ).map(([label, m, set]) => ({
+                      label,
+                      text: fmtLong(m.date),
+                      value: m.id,
+                      options: [...measurements].reverse().map((x) => ({ value: x.id, text: fmtDate(x.date) })),
+                      onChange: set,
+                    }))}
+                  />
+                )}
+                {twoMeas && (
+                  <div className="flex items-center gap-2 pt-1.5">
+                    <span className="flex-1" />
+                    <span className="text-[12px] text-[#A8A69D] whitespace-nowrap">было → стало</span>
+                    <span className="w-12 text-right text-[12px] text-[#A8A69D]">разница</span>
+                  </div>
+                )}
                 <div className="divide-y divide-[#EFECE4]">
                   {twoMeas
                     ? compareRows.map((r) => (
@@ -818,7 +815,7 @@ export const ProgressPage = () => {
                   <span className="block font-bold text-text-primary">Фото</span>
                   {!photosOpen && (
                     <span className="block text-[13px] text-text-secondary">
-                      было и стало, любые две даты
+                      было и стало, сравни любые две даты
                     </span>
                   )}
                 </span>
@@ -831,6 +828,21 @@ export const ProgressPage = () => {
               </button>
               {photosOpen && (
                 <div className="mt-3">
+              <DateBar
+                className="bg-[#F6F4EF] rounded-xl mb-2.5"
+                sides={(
+                  [
+                    ['было', cmpDayA, setPhotoCmpA],
+                    ['стало', cmpDayB, setPhotoCmpB],
+                  ] as const
+                ).map(([label, day, set]) => ({
+                  label,
+                  text: day ? fmtLong(day.date) : 'выбрать дату',
+                  value: day?.day || '',
+                  options: [...photoDays].reverse().map((d) => ({ value: d.day, text: fmtDate(d.date) })),
+                  onChange: set,
+                }))}
+              />
               <div className="flex bg-[#F6F4EF] rounded-xl p-[3px] gap-[3px] mb-3">
                 {ANGLES.map((a) => (
                   <button
@@ -847,21 +859,6 @@ export const ProgressPage = () => {
                   </button>
                 ))}
               </div>
-              <DateBar
-                className="bg-[#F6F4EF] rounded-2xl mb-3"
-                sides={(
-                  [
-                    ['было', cmpDayA, setPhotoCmpA],
-                    ['стало', cmpDayB, setPhotoCmpB],
-                  ] as const
-                ).map(([label, day, set]) => ({
-                  label,
-                  text: day ? fmtLong(day.date) : 'выбрать дату',
-                  value: day?.day || '',
-                  options: [...photoDays].reverse().map((d) => ({ value: d.day, text: fmtDate(d.date) })),
-                  onChange: set,
-                }))}
-              />
               <div className="grid grid-cols-2 gap-2.5">
                 {(
                   [
@@ -1282,24 +1279,42 @@ export const ProgressPage = () => {
 
       {mainView && sub === 'feedback' && (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-bold text-text-primary">Мои отзывы</h1>
-            <button
-              onClick={() => {
-                haptic.selection()
-                setShowFbForm(true)
-                window.scrollTo(0, 0)
-              }}
-              className="shrink-0 inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold pl-3 pr-4 py-2 rounded-full active:scale-95 transition-transform"
-            >
-              <Plus className="w-4 h-4" />
-              Написать
-            </button>
-          </div>
-          <p className="text-sm text-text-secondary">
-            Твои записки для Елены: как самочувствие и настроение, как сон и питание, что
-            получается и что даётся трудно. Елена читает каждую.
-          </p>
+          <section
+            className="relative overflow-hidden rounded-[20px] text-white p-[18px] shadow-card"
+            style={{ background: 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)' }}
+          >
+            <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
+            {/* пара записок в углу — как на кнопке входа в раздел */}
+            <span className="absolute right-4 top-4 w-[52px] h-[50px]" aria-hidden>
+              <span className="absolute left-0 top-2 w-[38px] h-[38px] rounded-[6px] bg-[#E6ECD9] rotate-[-9deg] shadow-[0_4px_10px_rgba(30,35,20,.18)]" />
+              <span className="absolute left-[13px] top-0.5 w-[38px] h-[38px] rounded-[6px] bg-[#F8EFD2] rotate-[7deg] shadow-[0_4px_10px_rgba(30,35,20,.20)] flex flex-col justify-center gap-[5px] px-2">
+                <i className="block h-[2px] rounded bg-[#CFC08A]" />
+                <i className="block h-[2px] rounded bg-[#CFC08A] w-[75%]" />
+                <i className="block h-[2px] rounded bg-[#CFC08A] w-[50%]" />
+              </span>
+            </span>
+            <div className="relative">
+              <h1 className="text-[24px] leading-tight font-bold pr-16">Мои отзывы</h1>
+              <p className="text-[13.5px] leading-snug text-white/90 mt-1.5 pr-16">
+                Твои записки для Елены: самочувствие, настроение, сон, питание, что получается и
+                что даётся трудно.
+              </p>
+              <div className="flex items-center justify-between gap-3 mt-4">
+                <span className="text-[12.5px] text-white/75">Елена читает каждую</span>
+                <button
+                  onClick={() => {
+                    haptic.selection()
+                    setShowFbForm(true)
+                    window.scrollTo(0, 0)
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1.5 bg-white text-[#5A6447] text-sm font-semibold pl-3 pr-4 py-2 rounded-full active:scale-95 transition-transform"
+                >
+                  <Plus className="w-4 h-4" />
+                  Написать
+                </button>
+              </div>
+            </div>
+          </section>
           {feedback.length === 0 && (
             <div className="mx-auto mt-2 w-[78%] rotate-[-1.5deg] rounded-[6px] bg-[#F8EFD2] px-5 pt-7 pb-6 text-center shadow-[0_8px_18px_rgba(60,50,30,.10)] relative">
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-16 h-5 bg-white/70 shadow-sm rotate-[2deg]" />
