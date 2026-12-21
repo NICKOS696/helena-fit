@@ -87,31 +87,40 @@ export class ClientPassesService {
   async freezeMyDay(userId: string, date: string) {
     if (!isIsoDate(date)) throw new BadRequestException('Неверная дата');
     const profile = await this.myProfile(userId);
-    const { passes, marks } = await this.load(profile.id);
-    const now = new Date();
-    const s = summarize(passes as PassInput[], marks, todayIso(now));
-    const session = s.sessions.find((x) => x.date === date);
-    if (!session || session.st !== 'plan') {
-      throw new BadRequestException('В этот день нет тренировки по абонементу');
-    }
-    const pass = passes.find((p) => p.id === session.passId);
-    const used = s.sessions.filter(
-      (x) => x.passId === session.passId && x.st === 'frozen',
-    ).length;
-    if (used >= (pass?.freezes ?? 0)) {
-      throw new BadRequestException('Заморозки на этот абонемент закончились');
-    }
-    if (!freezeAllowedAt(date, pass?.time, now)) {
-      throw new BadRequestException(
-        pass?.time
-          ? 'Заморозить можно не позже чем за 2 часа до тренировки. Напишите Елене'
-          : 'Заморозить можно не позже чем накануне. Напишите Елене',
-      );
-    }
-    await this.prisma.clientSessionMark.upsert({
-      where: { clientId_date: { clientId: profile.id, date } },
-      create: { clientId: profile.id, date, kind: 'FROZEN', byTrainer: false },
-      update: { kind: 'FROZEN', byTrainer: false },
+    // Проверка лимита и запись идут в одной транзакции под блокировкой строки клиентки:
+    // два одновременных запроса на разные дни не смогут оба пройти проверку.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM client_profiles WHERE id = ${profile.id} FOR UPDATE`;
+      const [passes, markRows] = await Promise.all([
+        tx.clientPass.findMany({ where: { clientId: profile.id } }),
+        tx.clientSessionMark.findMany({ where: { clientId: profile.id } }),
+      ]);
+      const marks = this.marksMap(markRows);
+      const now = new Date();
+      const s = summarize(passes as PassInput[], marks, todayIso(now));
+      const session = s.sessions.find((x) => x.date === date);
+      if (!session || session.st !== 'plan') {
+        throw new BadRequestException('В этот день нет тренировки по абонементу');
+      }
+      const pass = passes.find((p) => p.id === session.passId);
+      const used = s.sessions.filter(
+        (x) => x.passId === session.passId && x.st === 'frozen',
+      ).length;
+      if (used >= (pass?.freezes ?? 0)) {
+        throw new BadRequestException('Заморозки на этот абонемент закончились');
+      }
+      if (!freezeAllowedAt(date, pass?.time, now)) {
+        throw new BadRequestException(
+          pass?.time
+            ? 'Заморозить можно не позже чем за 2 часа до тренировки. Напишите Елене'
+            : 'Заморозить можно не позже чем накануне. Напишите Елене',
+        );
+      }
+      await tx.clientSessionMark.upsert({
+        where: { clientId_date: { clientId: profile.id, date } },
+        create: { clientId: profile.id, date, kind: 'FROZEN', byTrainer: false },
+        update: { kind: 'FROZEN', byTrainer: false },
+      });
     });
     return this.getMyPass(userId);
   }
