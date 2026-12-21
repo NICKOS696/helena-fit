@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarOff, Check, ChevronLeft, ChevronRight, CreditCard, Search } from 'lucide-react'
 import clsx from 'clsx'
 import { adminClientsApi, adminPassesApi, adminUsersApi } from '@/lib/api'
@@ -74,10 +74,29 @@ const Avatar = ({ name, grey }: { name: string; grey?: boolean }) => (
 export const ClientsPage = () => {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [tab, setTab] = useState<'cl' | 'us'>('cl')
-  const [view, setView] = useState<{ kind: 'home' } | { kind: 'day'; date: string } | { kind: 'money' }>({
-    kind: 'home',
-  })
+  // Вкладка и внутренний экран живут в адресе: жест «назад» возвращает на шаг назад
+  // внутри «Клиентов», а после карточки клиентки открывается та же вкладка
+  const [sp, setSp] = useSearchParams()
+  const tab: 'cl' | 'us' = sp.get('tab') === 'us' ? 'us' : 'cl'
+  const setTab = (t: 'cl' | 'us') => setSp(t === 'us' ? { tab: 'us' } : {}, { replace: true })
+  type View = { kind: 'home' } | { kind: 'day'; date: string } | { kind: 'money' }
+  const vDate = sp.get('d') || ''
+  const view: View =
+    sp.get('v') === 'money'
+      ? { kind: 'money' }
+      : sp.get('v') === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(vDate)
+        ? { kind: 'day', date: vDate }
+        : { kind: 'home' }
+  const setView = (v: View) => {
+    if (v.kind === 'home') {
+      // назад по истории; если экран открыли по прямой ссылке — просто на главный
+      if (view.kind !== 'home' && window.history.length > 1) navigate(-1)
+      else setSp({}, { replace: true })
+    } else {
+      setSp(v.kind === 'day' ? { v: 'day', d: v.date } : { v: 'money' }, { replace: view.kind !== 'home' })
+      window.scrollTo(0, 0)
+    }
+  }
   const [monthShift, setMonthShift] = useState(0)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')

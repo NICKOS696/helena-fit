@@ -121,19 +121,27 @@ const DateBar = ({
 
 export const ClientCardPage = () => {
   const { id } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(emptyForm())
   const [noteText, setNoteText] = useState('')
   const [anketaOpen, setAnketaOpen] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
   // окно «Изменить имя»: null — закрыто
   const [nameDraft, setNameDraft] = useState<string | null>(null)
   // записка, открытая крупно (удобно для скриншота)
   const [bigNote, setBigNote] = useState<{ f: any; i: number } | null>(null)
   // отдельные экраны карточки: история замеров и все фотоотчёты
-  const [sub, setSub] = useState<'' | 'history' | 'photos' | 'feedback'>('')
+  // Экран живёт в адресе (?s=history): жест «назад» и кнопка браузера возвращают
+  // в карточку клиентки, а не выкидывают из неё
+  const subRaw = searchParams.get('s') || ''
+  const sub = (['history', 'photos', 'feedback'].includes(subRaw) ? subRaw : '') as
+    | ''
+    | 'history'
+    | 'photos'
+    | 'feedback'
   const [uploadOpen, setUploadOpen] = useState(false)
   const [openDay, setOpenDay] = useState('')
   const [cmpAngle, setCmpAngle] = useState('FRONT')
@@ -163,6 +171,15 @@ export const ClientCardPage = () => {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [fullscreen])
+
+  // при возврате в карточку закрываем то, что было открыто на внутреннем экране
+  useEffect(() => {
+    if (sub) return
+    setShowForm(false)
+    setUploadOpen(false)
+    setBigNote(null)
+    setFullscreen(null)
+  }, [sub])
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-client', id],
@@ -330,7 +347,9 @@ export const ClientCardPage = () => {
   const frame = 'relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#F3F1EB] flex items-center justify-center'
 
   const openSub = (v: 'history' | 'photos' | 'feedback') => {
-    setSub(v)
+    const next = new URLSearchParams(searchParams)
+    next.set('s', v)
+    setSearchParams(next)
     window.scrollTo(0, 0)
   }
   const softBtn =
@@ -386,10 +405,7 @@ export const ClientCardPage = () => {
       <div className="p-4 md:p-8 max-w-xl mx-auto space-y-3">
         <button
           onClick={() => {
-            setSub('')
-            setShowForm(false)
-            setUploadOpen(false)
-            setBigNote(null)
+            navigate(-1)
           }}
           className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
         >
@@ -833,8 +849,12 @@ export const ClientCardPage = () => {
       )}
 
       {/* Заметки тренера: каждая со своей датой */}
-      <section className={`${CARD} px-4 py-3.5`}>
-        <h2 className="font-bold text-gray-900">Мои заметки</h2>
+      <Fold
+        title="Мои заметки"
+        count={notes.length + (client.notes ? 1 : 0)}
+        open={notesOpen}
+        onToggle={() => setNotesOpen((v) => !v)}
+      >
         <p className="text-[13px] text-gray-500 mb-2.5">Клиентка их не видит</p>
         <textarea
           value={noteText}
@@ -844,13 +864,16 @@ export const ClientCardPage = () => {
           placeholder="Например: колено беспокоит на приседах, заменили на жим ногами"
           className="w-full px-3.5 py-2.5 bg-[#F3F1EB] rounded-[13px] text-[15px] text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
-        <button
-          onClick={() => noteAddMut.mutate()}
-          disabled={!noteText.trim() || noteAddMut.isPending}
-          className="w-full mt-2 py-3 rounded-[14px] bg-primary text-white text-[15px] font-medium disabled:opacity-45"
-        >
-          {noteAddMut.isPending ? 'Сохраняю…' : 'Записать сегодняшней датой'}
-        </button>
+        <div className="flex items-center justify-between gap-3 mt-1.5">
+          <span className="text-[12.5px] text-gray-400">Запишется сегодняшней датой</span>
+          <button
+            onClick={() => noteAddMut.mutate()}
+            disabled={!noteText.trim() || noteAddMut.isPending}
+            className="px-4 py-2 rounded-[11px] bg-primary text-white text-[14px] font-medium disabled:opacity-45"
+          >
+            {noteAddMut.isPending ? 'Сохраняю…' : 'Записать'}
+          </button>
+        </div>
         {(notes.length > 0 || client.notes) && (
           <div className="mt-3 divide-y divide-[#EFECE4]">
             {notes.map((n) => (
@@ -889,7 +912,7 @@ export const ClientCardPage = () => {
             )}
           </div>
         )}
-      </section>
+      </Fold>
 
       {/* Анкета, которую клиентка заполнила при первом входе в кабинет */}
       <Fold
