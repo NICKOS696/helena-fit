@@ -111,22 +111,24 @@ export const CalorieCalculator = () => {
   }
 
   return (
-    <Card className="!p-0 overflow-hidden">
+    <Card className="!p-0 !rounded-[20px] overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
         className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
       >
-        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-          <Calculator className="w-5 h-5 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-text-primary text-base">Калькулятор КБЖУ</p>
-          <p className="text-xs text-text-secondary mt-0.5">
-            Дневная норма калорий и воды
-          </p>
-        </div>
+        <Calculator className="w-[20px] h-[20px] text-[#5A6447] shrink-0" strokeWidth={1.9} />
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold text-text-primary">Калькулятор КБЖУ</span>
+          {!open && (
+            <span className="block text-[13px] text-text-secondary">
+              Дневная норма калорий и воды
+            </span>
+          )}
+        </span>
+        <span className="text-[13.5px] font-medium text-[#5A6447]">{open ? 'Скрыть' : 'Открыть'}</span>
         <ChevronDown
-          className={`w-5 h-5 text-text-secondary transition-transform shrink-0 ${
+          className={`w-[18px] h-[18px] text-text-secondary transition-transform shrink-0 ${
             open ? 'rotate-180' : ''
           }`}
         />
