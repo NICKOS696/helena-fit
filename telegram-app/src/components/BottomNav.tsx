@@ -14,23 +14,15 @@ const navItems = [
 ];
 
 export const BottomNav = () => {
-  // Личные клиентки Елены видят в центре «Кабинет» (абонемент и календарь).
-  // Пока раздел обкатывается — только тестовые аккаунты; остальным клиенткам
-  // кнопка появится, когда Елена внесёт им первую оплату.
+  // Личные клиентки Елены видят в центре «Кабинет»: абонемент, календарь, замеры и фото.
   const { data: clientMe } = useQuery({
     queryKey: ["client-me"],
     queryFn: () => clientsApi.getMe(),
     staleTime: 5 * 60 * 1000,
   });
   const isClient = !!clientMe?.data?.isClient;
-  const { data: passData } = useQuery({
-    queryKey: ["client-pass"],
-    queryFn: () => clientsApi.getPass(),
-    enabled: isClient,
-    staleTime: 60 * 1000,
-  });
-  const showCabinet =
-    isClient && (isPreviewUser() || !!passData?.data?.hasPass);
+  // Кабинет — у всех личных клиенток: в нём и абонемент, и замеры с фото
+  const showCabinet = !!isClient;
   const showCourse = !showCabinet && (isPreviewUser() || import.meta.env.DEV);
   const center = showCabinet
     ? { to: "/cabinet", label: "Кабинет" }

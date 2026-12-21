@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useTelegram } from '@/providers/TelegramProvider'
 import { getTelegramUser } from '@/lib/telegram'
-import { usersApi, clientsApi } from '@/lib/api'
+import { usersApi } from '@/lib/api'
 import { Card } from '@/components/Card'
 import { CalorieCalculator } from '@/components/CalorieCalculator'
-import { User, Dumbbell, UtensilsCrossed, Receipt, MessageCircle, ChevronDown, Ruler, ChevronRight } from 'lucide-react'
+import { User, Dumbbell, UtensilsCrossed, Receipt, MessageCircle, ChevronDown, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // Единая сворачиваемая секция профиля: иконка в круге, заголовок, подпись
@@ -65,13 +65,6 @@ export const ProfilePage = () => {
   const [photoFailed, setPhotoFailed] = useState(false)
   const navigate = useNavigate()
 
-  // Клиент ли я у тренера — открывает блок «Мой прогресс»
-  const { data: clientMe } = useQuery({
-    queryKey: ['client-me'],
-    queryFn: () => clientsApi.getMe(),
-  })
-  const isClient = clientMe?.data?.isClient
-
   const { data: profileData } = useQuery({
     queryKey: ['profile'],
     queryFn: () => usersApi.getProfile(),
@@ -118,28 +111,6 @@ export const ProfilePage = () => {
           </div>
         </div>
       </Card>
-
-      {/* Мой прогресс — только для клиентов тренера */}
-      {isClient && (
-        <button
-          onClick={() => navigate('/progress')}
-          className="w-full text-left rounded-card overflow-hidden shadow-card active:scale-[0.98] transition-transform"
-          style={{ background: '#717C5A' }}
-        >
-          <div className="flex items-center gap-3 px-5 py-4">
-            <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-              <Ruler className="w-6 h-6 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-white font-bold">Мой прогресс</div>
-              <div className="text-white/80 text-xs mt-0.5">
-                Замеры тела и динамика результатов
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-white/70 shrink-0" />
-          </div>
-        </button>
-      )}
 
       <CalorieCalculator />
 
