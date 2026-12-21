@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Snowflake, Trash2 } from 'lucide-react'
+import { ChevronDown, Snowflake, Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 import { adminPassesApi } from '@/lib/api'
 import { Session, fmtDays, fmtShort, money, plural } from '@/lib/passes'
@@ -24,6 +24,7 @@ export const PassBlock = ({
   const qc = useQueryClient()
   const [pay, setPay] = useState(!!openPay)
   const [day, setDay] = useState<Session | null>(null)
+  const [paysOpen, setPaysOpen] = useState(false)
   const { data, isLoading } = useQuery({
     queryKey: ['admin-client-pass', clientId],
     queryFn: () => adminPassesApi.get(clientId),
@@ -113,33 +114,51 @@ export const PassBlock = ({
         </section>
       )}
 
+      {/* Оплаты: свёрнуты, в заголовке — сколько их и когда последняя */}
       {p.passes.length > 0 && (
         <section className="bg-white rounded-[20px] shadow">
-          <h2 className="font-bold px-4 pt-4 pb-1">Оплаты</h2>
-          <div className="divide-y divide-gray-100">
-            {p.passes.map((x: any) => (
-              <div key={x.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900">
-                    Пакет на {x.total} {plural(x.total, 'тренировку', 'тренировки', 'тренировок')}
-                  </p>
-                  <p className="text-[13px] text-gray-500">
-                    оплачено {fmtShort(x.paidAt)} · с {fmtShort(x.startDate)}
-                  </p>
+          <button
+            onClick={() => setPaysOpen((v) => !v)}
+            aria-expanded={paysOpen}
+            className="w-full flex items-center gap-3 px-4 py-3.5 text-left"
+          >
+            <span className="flex-1 min-w-0 truncate font-bold text-gray-900">
+              Оплаты
+              <span className="ml-2 text-[13px] font-normal text-gray-500">
+                {p.passes.length} · последняя {fmtShort(p.passes[0].paidAt)}
+              </span>
+            </span>
+            <span className="text-[13.5px] font-medium text-primary-dark">{paysOpen ? 'Скрыть' : 'Показать'}</span>
+            <ChevronDown className={`w-[18px] h-[18px] text-gray-500 transition-transform ${paysOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {paysOpen && (
+            <div className="divide-y divide-[#EFECE4] px-4 pb-2">
+              {p.passes.map((x: any) => (
+                <div key={x.id} className="flex items-center gap-2 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[15px] font-semibold text-gray-900 truncate">
+                      {x.total} {plural(x.total, 'тренировка', 'тренировки', 'тренировок')}
+                    </p>
+                    <p className="text-[12.5px] text-gray-500 truncate">
+                      {fmtShort(x.paidAt)} · с {fmtShort(x.startDate)}
+                    </p>
+                  </div>
+                  <span className="text-[15px] font-semibold text-gray-900 whitespace-nowrap tabular-nums">
+                    {money(x.amount)}
+                  </span>
+                  <button
+                    aria-label="Удалить оплату"
+                    onClick={() => {
+                      if (confirm('Удалить эту оплату? Календарь клиентки пересчитается.')) del.mutate(x.id)
+                    }}
+                    className="p-1 -mr-1 text-gray-300 hover:text-red-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
-                <span className="font-bold text-gray-900 whitespace-nowrap tabular-nums">{money(x.amount)}</span>
-                <button
-                  aria-label="Удалить оплату"
-                  onClick={() => {
-                    if (confirm('Удалить эту оплату? Календарь клиентки пересчитается.')) del.mutate(x.id)
-                  }}
-                  className="p-1.5 text-gray-300 hover:text-red-600"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
