@@ -79,12 +79,12 @@ const DateBar = ({
     onChange: (v: string) => void
   }[]
 }) => (
-  <div className={`flex items-center px-3 h-[40px] ${className}`}>
+  <div className={`flex items-center ${className}`}>
     {sides.map((sd, i) => (
       <div key={sd.label} className="contents">
-        {i === 1 && <span className="px-1.5 text-[13px] text-[#C9C6BB]">→</span>}
+        {i === 1 && <span className="px-2 text-[13px] text-[#B9B6AC]">→</span>}
         {/* «было»/«стало» не пишем: стрелка между датами говорит то же, а строка выходит тоньше */}
-        <label className="relative flex-1 min-w-0 flex items-center gap-0.5">
+        <label className="relative flex-1 min-w-0 flex items-center gap-0.5 h-[40px] px-3 rounded-xl bg-[#F6F4EF]">
           <span className="flex-1 min-w-0 truncate text-[14px] font-medium text-text-primary">
             {sd.text}
           </span>
@@ -735,7 +735,7 @@ export const ProgressPage = () => {
                 <h2 className="font-bold text-text-primary mb-3">Замеры</h2>
                 {twoMeas && (
                   <DateBar
-                    className="bg-[#F6F4EF] rounded-xl mb-1"
+                    className="mb-1"
                     sides={(
                       [
                         ['было', mA, setCompareA],
@@ -829,7 +829,7 @@ export const ProgressPage = () => {
               {photosOpen && (
                 <div className="mt-3">
               <DateBar
-                className="bg-[#F6F4EF] rounded-xl mb-2.5"
+                className="mb-2.5"
                 sides={(
                   [
                     ['было', cmpDayA, setPhotoCmpA],
