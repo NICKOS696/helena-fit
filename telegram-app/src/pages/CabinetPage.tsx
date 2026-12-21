@@ -566,7 +566,7 @@ export const CabinetPage = () => {
             className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[14.5px] font-semibold text-text-primary border-l border-gray-100"
           >
             <Send className="w-[19px] h-[19px] text-primary" strokeWidth={1.9} />
-            Написать Елене
+            Чат с Еленой
           </button>
         )}
       </div>
