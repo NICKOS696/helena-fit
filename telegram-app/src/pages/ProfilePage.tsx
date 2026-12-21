@@ -7,7 +7,7 @@ import { usersApi } from '@/lib/api'
 import { hasNativeBack } from '@/components/HeaderBack'
 import { tg } from '@/lib/telegram'
 import { CalorieCalculator } from '@/components/CalorieCalculator'
-import { User, Dumbbell, UtensilsCrossed, Receipt, ChevronRight, Calculator, ArrowLeft } from 'lucide-react'
+import { User, ShoppingBag, Receipt, ChevronRight, Calculator, ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // Строка-переход на отдельный экран профиля
@@ -41,8 +41,7 @@ const Row = ({
 
 const SUB_TITLES: Record<string, string> = {
   calculator: 'Калькулятор КБЖУ',
-  workouts: 'Мои тренировки',
-  recipes: 'Мои рецепты',
+  library: 'Мои покупки',
   purchases: 'История покупок',
 }
 
@@ -113,61 +112,48 @@ export const ProfilePage = () => {
 
       {sub === 'calculator' && <CalorieCalculator bare />}
 
-      {sub === 'workouts' && (
-        <div className="bg-white rounded-[20px] shadow-card p-4">
-        {access?.workouts?.length > 0 ? (
-          <div className="space-y-2">
-            {access.workouts.map((workout: any) => (
+      {sub === 'library' &&
+        (
+          [
+            ['Тренировки', access?.workouts || [], 'workouts'],
+            ['Рецепты', access?.recipes || [], 'recipes'],
+          ] as const
+        ).map(([title, items, base]) => (
+          <div key={base} className="bg-white rounded-[20px] shadow-card px-4 pt-3.5 pb-2">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A8A69D] mb-1">
+              {title}
+            </p>
+            {items.length > 0 ? (
+              <div className="divide-y divide-[#EFECE4]">
+                {items.map((it: any) => (
+                  <button
+                    key={it.id}
+                    onClick={() => navigate(`/${base}/${it.id}`)}
+                    className="w-full flex items-center gap-3 py-2.5 text-left active:opacity-60"
+                  >
+                    {it.coverImage ? (
+                      <img src={it.coverImage} alt="" className="w-12 h-12 rounded-xl object-cover bg-[#F3F1EB]" />
+                    ) : (
+                      <span className="w-12 h-12 rounded-xl bg-[#F3F1EB]" />
+                    )}
+                    <span className="flex-1 min-w-0 text-[15px] text-text-primary">{it.title}</span>
+                    <ChevronRight className="w-[18px] h-[18px] text-[#B9B6AC] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : (
               <button
-                key={workout.id}
-                onClick={() => navigate(`/workouts/${workout.id}`)}
-                className="w-full flex items-center gap-3 text-left active:opacity-60"
+                onClick={() => navigate(`/${base}`)}
+                className="w-full flex items-center justify-between gap-3 py-2.5 text-left"
               >
-                {workout.coverImage && (
-                  <img
-                    src={workout.coverImage}
-                    alt={workout.title}
-                    className="w-12 h-12 rounded-xl object-cover"
-                  />
-                )}
-                <span className="flex-1 text-[15px] text-text-primary">{workout.title}</span>
-                <ChevronRight className="w-4 h-4 text-text-secondary shrink-0" />
+                <span className="text-[14px] text-text-secondary">Пока пусто</span>
+                <span className="text-[13.5px] font-medium text-[#5A6447] whitespace-nowrap">
+                  Посмотреть сборники
+                </span>
               </button>
-            ))}
+            )}
           </div>
-        ) : (
-          <p className="text-text-secondary text-sm">У вас пока нет купленных тренировок</p>
-        )}
-        </div>
-      )}
-
-      {sub === 'recipes' && (
-        <div className="bg-white rounded-[20px] shadow-card p-4">
-        {access?.recipes?.length > 0 ? (
-          <div className="space-y-2">
-            {access.recipes.map((recipe: any) => (
-              <button
-                key={recipe.id}
-                onClick={() => navigate(`/recipes/${recipe.id}`)}
-                className="w-full flex items-center gap-3 text-left active:opacity-60"
-              >
-                {recipe.coverImage && (
-                  <img
-                    src={recipe.coverImage}
-                    alt={recipe.title}
-                    className="w-12 h-12 rounded-xl object-cover"
-                  />
-                )}
-                <span className="flex-1 text-[15px] text-text-primary">{recipe.title}</span>
-                <ChevronRight className="w-4 h-4 text-text-secondary shrink-0" />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="text-text-secondary text-sm">У вас пока нет купленных рецептов</p>
-        )}
-        </div>
-      )}
+        ))}
 
       {sub === 'purchases' && (
         <div className="bg-white rounded-[20px] shadow-card p-4">
@@ -267,18 +253,11 @@ export const ProfilePage = () => {
           onClick={() => open('calculator')}
         />
         <Row
-          icon={<Dumbbell className="w-[20px] h-[20px]" strokeWidth={1.9} />}
-          title="Мои тренировки"
-          subtitle="Купленные сборники тренировок"
-          count={access?.workouts?.length}
-          onClick={() => open('workouts')}
-        />
-        <Row
-          icon={<UtensilsCrossed className="w-[20px] h-[20px]" strokeWidth={1.9} />}
-          title="Мои рецепты"
-          subtitle="Купленные сборники рецептов"
-          count={access?.recipes?.length}
-          onClick={() => open('recipes')}
+          icon={<ShoppingBag className="w-[20px] h-[20px]" strokeWidth={1.9} />}
+          title="Мои покупки"
+          subtitle="Купленные тренировки и рецепты"
+          count={(access?.workouts?.length || 0) + (access?.recipes?.length || 0)}
+          onClick={() => open('library')}
         />
         <Row
           icon={<Receipt className="w-[20px] h-[20px]" strokeWidth={1.9} />}

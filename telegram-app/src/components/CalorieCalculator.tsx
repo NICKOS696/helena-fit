@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/Card'
-import { Calculator, ChevronDown } from 'lucide-react'
+import { Calculator, ChevronDown, Droplets, Info } from 'lucide-react'
 
 type Gender = 'male' | 'female'
 type Activity = 1.2 | 1.375 | 1.55 | 1.725 | 1.9
@@ -332,24 +332,39 @@ export const CalorieCalculator = ({ bare = false }: { bare?: boolean }) => {
               </div>
 
               {/* Норма воды */}
+              {/* Вода — отдельной заметной плашкой: её норму ищут так же часто, как калории */}
               {result.water > 0 && (
-                <div className="mt-2.5 bg-[#F6F4EF] rounded-2xl px-4 py-3">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-sm text-text-secondary">Вода в день</span>
-                    <span className="text-[17px] font-semibold text-text-primary tabular-nums">
-                      {result.water.toLocaleString('ru-RU')} л
+                <div className="mt-2.5 rounded-2xl bg-[#E4EEF4] px-4 py-3.5 flex items-center gap-3">
+                  <span className="w-11 h-11 rounded-full bg-white/70 flex items-center justify-center shrink-0">
+                    <Droplets className="w-[22px] h-[22px] text-[#4E7C99]" strokeWidth={1.9} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm text-[#4A6274]">Вода в день</span>
+                    <span className="block text-[12px] text-[#7D97A8]">
+                      с учётом активности, без чая и кофе
                     </span>
-                  </div>
-                  <p className="text-[12px] text-[#A8A69D] mt-0.5">
-                    с учётом активности, без чая и кофе
-                  </p>
+                  </span>
+                  <span className="text-[26px] leading-none font-bold text-[#2F536B] tabular-nums whitespace-nowrap">
+                    {result.water.toLocaleString('ru-RU')}{' '}
+                    <span className="text-base font-medium text-[#5E8097]">л</span>
+                  </span>
                 </div>
               )}
 
-              <p className="mt-3 text-[12px] leading-snug text-[#A8A69D]">
-                Базовый обмен {result.bmr} ккал. Расчёт по формуле Миффлина–Сан Жеора, результат
-                носит рекомендательный характер.
-              </p>
+              <div className="mt-2.5 rounded-2xl bg-[#F6F4EF] px-4 py-3 flex items-baseline justify-between">
+                <span className="text-sm text-text-secondary">Базовый обмен</span>
+                <span className="text-[15px] font-semibold text-text-primary tabular-nums">
+                  {result.bmr} ккал
+                </span>
+              </div>
+
+              <div className="mt-3 flex gap-2 text-[12.5px] leading-snug text-text-secondary">
+                <Info className="w-4 h-4 mt-[1px] shrink-0 text-[#B9B6AC]" />
+                <p>
+                  Это ориентир, а не назначение: считаем по формуле Миффлина–Сан Жеора. Точную норму
+                  под вашу цель подберёт Елена.
+                </p>
+              </div>
             </div>
           )}
         </form>
