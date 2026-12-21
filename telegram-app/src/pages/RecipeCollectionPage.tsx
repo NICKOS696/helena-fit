@@ -713,7 +713,7 @@ export const RecipeCollectionPage = () => {
       {/* Закреплённая панель покупки — только на продающей странице */}
       {!collection.hasAccess && (
         <>
-          <div className="h-16" />
+          <div className="h-24" />
           <StickyBuyBar
             price={collection.finalPrice}
             oldPrice={collection.price}
