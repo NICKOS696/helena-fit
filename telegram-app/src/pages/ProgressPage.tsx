@@ -686,23 +686,19 @@ export const ProgressPage = () => {
             style={{ background: 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)' }}
           >
             <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
-            {/* веточка на фоне справа — просто украшение */}
+            {/* кольца прогресса на фоне справа — просто украшение */}
             <svg
-              viewBox="0 0 130 125"
+              viewBox="0 0 120 120"
               aria-hidden
-              className="absolute -right-1 -bottom-3 h-[128%] w-auto text-white opacity-[0.16] pointer-events-none"
-              fill="currentColor"
+              className="absolute -right-[18px] -top-[14px] h-[130%] w-auto text-white opacity-[0.17] pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="10"
+              strokeLinecap="round"
             >
-              <path d="M25 118Q70 80 98 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(42.3 101.6) rotate(-125) scale(0.8)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(42.3 101.6) rotate(-8) scale(0.8)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(58.3 82.8) rotate(-128) scale(0.92)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(58.3 82.8) rotate(-12) scale(0.92)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(72.9 61.6) rotate(-132) scale(0.88)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(72.9 61.6) rotate(-18) scale(0.88)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(86.1 38) rotate(-138) scale(0.72)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(86.1 38) rotate(-25) scale(0.72)" />
-              <path d="M0 0C7 -9 22 -10 30 0C22 10 7 9 0 0Z" transform="translate(98 12) rotate(-70) scale(0.7)" />
+              <path d="M60 8A52 52 0 1 1 14 36" />
+              <path d="M60 26A34 34 0 1 1 26 60" opacity=".8" />
+              <path d="M60 44A16 16 0 1 1 46 68" opacity=".6" />
             </svg>
             <div className="relative">
               {weightDiff != null ? (
