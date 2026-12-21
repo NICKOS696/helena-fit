@@ -759,6 +759,17 @@ export const ProgressPage = () => {
                     В выбранных датах нет совпадающих измерений
                   </p>
                 )}
+                <button
+                  onClick={() => {
+                    haptic.selection()
+                    navigate('/progress/history')
+                    window.scrollTo(0, 0)
+                  }}
+                  className="w-full flex items-center justify-between mt-1 pb-2.5 border-t border-[#EFECE4] pt-3 text-[14px] font-medium text-[#5A6447]"
+                >
+                  История замеров
+                  <ChevronDown className="w-4 h-4 -rotate-90 text-[#B9B6AC]" />
+                </button>
               </section>
             )
           )}
@@ -837,9 +848,20 @@ export const ProgressPage = () => {
                   </div>
                 ))}
               </div>
-              <p className="text-[12.5px] text-[#A8A69D] mt-3 pt-3 border-t border-[#EFECE4]">
-                Фото видите только вы и Елена
-              </p>
+              <p className="text-[12.5px] text-[#A8A69D] mt-3">Фото видите только вы и Елена</p>
+              <div className="mt-3">
+                <button
+                  onClick={() => {
+                    haptic.selection()
+                    navigate('/progress/photos')
+                    window.scrollTo(0, 0)
+                  }}
+                  className="w-full flex items-center justify-between border-t border-[#EFECE4] pt-3 text-[14px] font-medium text-[#5A6447]"
+                >
+                  Все фотоотчёты
+                  <ChevronDown className="w-4 h-4 -rotate-90 text-[#B9B6AC]" />
+                </button>
+              </div>
                 </div>
               )}
             </section>
@@ -1051,8 +1073,6 @@ export const ProgressPage = () => {
         <section className="bg-white rounded-[20px] shadow-card divide-y divide-[#EFECE4]">
           {(
             [
-              ['history', 'История замеров', measurements.length, <Ruler key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
-              ['photos', 'Все фотоотчёты', photoDays.length, <Camera key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
               ['feedback', 'Отзывы и самочувствие', feedback.length, <MessageCircleHeart key="i" className="w-[19px] h-[19px]" strokeWidth={1.9} />],
             ] as const
           ).map(([key, title, count, icon]) => (
