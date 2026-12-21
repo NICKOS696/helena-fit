@@ -38,8 +38,11 @@ export class FavoritesService {
    * к сборнику которых есть доступ; остальным — превью (как в RecipesService.getRecipe).
    */
   async getFavorites(userId: string, telegramId?: string) {
+    const isPreviewer = !!telegramId && PREVIEW_TELEGRAM_IDS.includes(telegramId);
     const favorites = await this.prisma.favoriteRecipe.findMany({
-      where: { userId },
+      // Скрытые рецепты (на проверке) в избранном видят только доверенные ID —
+      // то же правило, что в RecipesService
+      where: isPreviewer ? { userId } : { userId, recipe: { isHidden: false } },
       include: {
         recipe: {
           include: {
@@ -61,7 +64,6 @@ export class FavoritesService {
       select: { collectionId: true },
     });
     const accessIds = new Set(access.map((a) => a.collectionId));
-    const isPreviewer = !!telegramId && PREVIEW_TELEGRAM_IDS.includes(telegramId);
 
     return favorites.map((fav) => {
       const recipe = fav.recipe;
