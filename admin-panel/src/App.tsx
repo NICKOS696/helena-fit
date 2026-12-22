@@ -9,7 +9,11 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       retry: 1,
+      // Не ждём, пока браузер скажет «в сети»: на iPhone этот признак врёт,
+      // и запрос мог молча не уходить (так у тренера не загрузились фото клиентки)
+      networkMode: 'always',
     },
+    mutations: { networkMode: 'always' },
   },
 })
 

@@ -240,7 +240,12 @@ export const ClientCardPage = () => {
   })
 
   // ===== Фото =====
-  const { data: photosData } = useQuery({
+  const {
+    data: photosData,
+    isPending: photosPending,
+    isError: photosError,
+    refetch: refetchPhotos,
+  } = useQuery({
     queryKey: ['admin-client-photos', id],
     queryFn: () => adminClientsApi.photos(id!),
     // грузим фото только когда раскрыта фото-секция или сравнение фото
@@ -352,6 +357,20 @@ export const ClientCardPage = () => {
     setSearchParams(next)
     window.scrollTo(0, 0)
   }
+  // Пока список фото не пришёл, не пишем «фото нет»: показываем загрузку или ошибку с повтором
+  const photosEmpty = (emptyText: string) =>
+    photosError ? (
+      <div className="text-sm text-[#B24E38]">
+        Не получилось загрузить фото. Проверьте интернет.
+        <button onClick={() => refetchPhotos()} className="block mt-2 font-semibold text-primary-dark">
+          Повторить
+        </button>
+      </div>
+    ) : photosPending ? (
+      <p className="text-sm text-gray-500">Загружаю фото…</p>
+    ) : (
+      <p className="text-sm text-gray-500">{emptyText}</p>
+    )
   const softBtn =
     'w-full py-3 rounded-[14px] bg-[#EDF0E4] text-primary-dark text-[15px] font-medium flex items-center justify-center gap-1.5'
   // Просмотр фото на весь экран (пара «было/стало» или одно фото)
@@ -662,9 +681,7 @@ export const ClientCardPage = () => {
 
               </>
             )}
-            {photoDays.length === 0 && (
-              <p className={`${CARD} p-4 text-sm text-gray-500`}>Фотоотчётов пока нет</p>
-            )}
+            {photoDays.length === 0 && <div className={`${CARD} p-4`}>{photosEmpty('Фотоотчётов пока нет')}</div>}
             {photoDays.map((d: any) => (
               <div key={d.day} className={`${CARD} px-4 py-3.5`}>
                 <button
@@ -1088,9 +1105,9 @@ export const ClientCardPage = () => {
       {/* ===== Фото: «было → стало» по ракурсам ===== */}
       <Fold title="Фото" open={photosOpen} onToggle={() => setPhotosOpen((v) => !v)}>
         {photoDays.length === 0 ? (
-          <p className="text-sm text-gray-500 mb-3">
-            Фото пока нет. Клиентка может загрузить их в боте, или добавьте сами.
-          </p>
+          <div className="mb-3">
+            {photosEmpty('Фото пока нет. Клиентка может загрузить их в боте, или добавьте сами.')}
+          </div>
         ) : (
           <>
             {photoDays.length >= 2 && (
