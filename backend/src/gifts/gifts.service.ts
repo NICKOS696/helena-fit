@@ -120,7 +120,7 @@ export class GiftsService {
     if (!token || !buyer?.telegramId) return { preparedId: null };
 
     const c = await this.collectionOf(g);
-    const text = `🎁 У меня для тебя подарок — «${c.title}» от Helena Fit. Нажми на кнопку, и он откроется у тебя в боте 💚`;
+    const text = `🎁 У меня для тебя подарок — «${c.title}» от Helena Fit.\n\nНажми на кнопку, и он откроется у тебя в боте 💚`;
     const reply_markup = {
       inline_keyboard: [[{ text: '🎁 Открыть подарок', url: giftLink(g.code) }]],
     };
