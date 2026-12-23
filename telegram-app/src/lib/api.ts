@@ -108,7 +108,15 @@ export const paymeApi = {
     collectionId: string;
     collectionType: 'WORKOUT' | 'RECIPE';
     amount: number;
+    gift?: boolean;
   }) => api.post('/payme/create-payment', data),
+}
+
+// Подарки: сборник, купленный для другого человека (открывается по ссылке)
+export const giftsApi = {
+  my: () => api.get('/gifts/my'),
+  preview: (code: string) => api.get(`/gifts/${code}`),
+  redeem: (code: string) => api.post(`/gifts/${code}/redeem`),
 }
 
 // Клиентская зона (для клиентов тренера)

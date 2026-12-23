@@ -322,12 +322,34 @@ model Transaction {
   paymePerformTime    BigInt?
   paymeCancelTime     BigInt?
   paymeReason         Int?
+  // Покупка в подарок: доступ покупателю не открывается, создаётся Gift со ссылкой
+  isGift              Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
   user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("transactions")
+}
+
+// Подарок: оплаченный сборник, который по одноразовой ссылке открывается у того,
+// кто её активировал. source: PAYME (оплата в боте) или ADMIN (выдан вручную).
+model Gift {
+  id            String    @id @default(uuid())
+  code          String    @unique
+  buyerId       String?
+  itemType      ItemType
+  itemId        String
+  transactionId String?   @unique
+  source        String    @default("PAYME")
+  note          String?
+  redeemedById  String?
+  redeemedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([buyerId])
+  @@map("gifts")
 }
 
 enum TransactionType {

@@ -1,0 +1,245 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { giftLink, newGiftCode } from './gift-code';
+
+const API_BASE = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
+
+type GiftRow = {
+  id: string;
+  code: string;
+  buyerId: string | null;
+  itemType: 'WORKOUT_COLLECTION' | 'RECIPE_COLLECTION';
+  itemId: string;
+  source: string;
+  note: string | null;
+  redeemedById: string | null;
+  redeemedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+};
+
+const statusOf = (g: GiftRow) =>
+  g.revokedAt ? 'revoked' : g.redeemedById ? 'redeemed' : 'available';
+
+const nameOf = (u?: { firstName: string | null; username: string | null } | null) =>
+  u ? u.firstName?.trim() || (u.username ? `@${u.username}` : '') : '';
+
+@Injectable()
+export class GiftsService {
+  private readonly logger = new Logger(GiftsService.name);
+
+  constructor(private prisma: PrismaService) {}
+
+  private async collectionOf(g: Pick<GiftRow, 'itemType' | 'itemId'>) {
+    const select = { id: true, title: true, coverImage: true } as const;
+    const c =
+      g.itemType === 'WORKOUT_COLLECTION'
+        ? await this.prisma.workoutCollection.findUnique({ where: { id: g.itemId }, select })
+        : await this.prisma.recipeCollection.findUnique({ where: { id: g.itemId }, select });
+    return {
+      type: g.itemType === 'WORKOUT_COLLECTION' ? 'WORKOUT' : 'RECIPE',
+      collectionId: g.itemId,
+      title: c?.title || 'Сборник',
+      coverImage: c?.coverImage || null,
+    };
+  }
+
+  private async hasAccess(userId: string, g: Pick<GiftRow, 'itemType' | 'itemId'>) {
+    const where = { userId_collectionId: { userId, collectionId: g.itemId } };
+    const a =
+      g.itemType === 'WORKOUT_COLLECTION'
+        ? await this.prisma.workoutCollectionAccess.findUnique({ where })
+        : await this.prisma.recipeCollectionAccess.findUnique({ where });
+    return !!a;
+  }
+
+  private async usersById(ids: (string | null)[]) {
+    const list = [...new Set(ids.filter((x): x is string => !!x))];
+    if (!list.length) return new Map<string, any>();
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: list } },
+      select: { id: true, firstName: true, username: true, telegramId: true },
+    });
+    return new Map(users.map((u) => [u.id, u]));
+  }
+
+  /** Подарки, которые купил пользователь (экран «Мои подарки»). */
+  async listMine(userId: string) {
+    const gifts = (await this.prisma.gift.findMany({
+      where: { buyerId: userId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    })) as GiftRow[];
+    const users = await this.usersById(gifts.map((g) => g.redeemedById));
+    return Promise.all(
+      gifts.map(async (g) => ({
+        id: g.id,
+        code: g.code,
+        link: giftLink(g.code),
+        status: statusOf(g),
+        createdAt: g.createdAt,
+        redeemedAt: g.redeemedAt,
+        redeemedByName: nameOf(users.get(g.redeemedById || '')),
+        ...(await this.collectionOf(g)),
+      })),
+    );
+  }
+
+  /** Что увидит человек, открывший подарочную ссылку. */
+  async preview(code: string, userId?: string) {
+    const g = (await this.prisma.gift.findUnique({ where: { code } })) as GiftRow | null;
+    if (!g) throw new NotFoundException('Подарок не найден');
+    const buyer = g.buyerId
+      ? await this.prisma.user.findUnique({
+          where: { id: g.buyerId },
+          select: { firstName: true, username: true },
+        })
+      : null;
+    return {
+      status: statusOf(g),
+      fromName: nameOf(buyer),
+      mine: !!userId && g.redeemedById === userId,
+      own: !!userId && g.buyerId === userId,
+      alreadyHave: userId ? await this.hasAccess(userId, g) : false,
+      ...(await this.collectionOf(g)),
+    };
+  }
+
+  /** Открыть подарок: доступ получает тот, кто активировал ссылку. */
+  async redeem(code: string, userId: string) {
+    const g = (await this.prisma.gift.findUnique({ where: { code } })) as GiftRow | null;
+    if (!g) throw new NotFoundException('Подарок не найден');
+    const target = await this.collectionOf(g);
+    if (g.revokedAt) throw new ConflictException('Этот подарок отменён');
+    if (g.redeemedById === userId) return { ok: true, ...target };
+    if (g.redeemedById) {
+      throw new ConflictException('Этот подарок уже открыл другой человек');
+    }
+    if (await this.hasAccess(userId, g)) {
+      throw new ConflictException(
+        'У вас уже есть этот сборник. Подарок не использован — его можно передать другому.',
+      );
+    }
+
+    // Занимаем подарок одной операцией: из двух одновременных нажатий пройдёт одно
+    const claimed = await this.prisma.gift.updateMany({
+      where: { id: g.id, redeemedById: null, revokedAt: null },
+      data: { redeemedById: userId, redeemedAt: new Date() },
+    });
+    if (claimed.count === 0) {
+      throw new ConflictException('Этот подарок уже открыл другой человек');
+    }
+    try {
+      const where = { userId_collectionId: { userId, collectionId: g.itemId } };
+      const data = { userId, collectionId: g.itemId };
+      if (g.itemType === 'WORKOUT_COLLECTION') {
+        await this.prisma.workoutCollectionAccess.upsert({ where, update: {}, create: data });
+      } else {
+        await this.prisma.recipeCollectionAccess.upsert({ where, update: {}, create: data });
+      }
+    } catch (e) {
+      // Доступ не выдался — возвращаем подарок, чтобы он не сгорел
+      await this.prisma.gift.updateMany({
+        where: { id: g.id, redeemedById: userId },
+        data: { redeemedById: null, redeemedAt: null },
+      });
+      throw e;
+    }
+
+    void this.tellBuyer(g, userId, target.title);
+    return { ok: true, ...target };
+  }
+
+  /** Сообщение покупателю «подарок открыли» — не мешает активации, если не ушло. */
+  private async tellBuyer(g: GiftRow, redeemerId: string, title: string) {
+    try {
+      if (!g.buyerId || g.buyerId === redeemerId) return;
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      if (!token) return;
+      const users = await this.usersById([g.buyerId, redeemerId]);
+      const buyer = users.get(g.buyerId);
+      if (!buyer?.telegramId) return;
+      const who = nameOf(users.get(redeemerId));
+      const text = `🎁 Ваш подарок «${title}» открыли${who ? ` — ${who}` : ''}. Спасибо, что дарите Helena Fit 💚`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        await fetch(`${API_BASE}/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: buyer.telegramId, text }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (e) {
+      this.logger.warn(`Gift notice failed: ${(e as Error).message}`);
+    }
+  }
+
+  // ===== Админка =====
+
+  async adminList() {
+    const gifts = (await this.prisma.gift.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 300,
+    })) as GiftRow[];
+    const users = await this.usersById(gifts.flatMap((g) => [g.buyerId, g.redeemedById]));
+    return Promise.all(
+      gifts.map(async (g) => ({
+        id: g.id,
+        link: giftLink(g.code),
+        status: statusOf(g),
+        source: g.source,
+        note: g.note,
+        createdAt: g.createdAt,
+        redeemedAt: g.redeemedAt,
+        buyerName: nameOf(users.get(g.buyerId || '')),
+        redeemedByName: nameOf(users.get(g.redeemedById || '')),
+        ...(await this.collectionOf(g)),
+      })),
+    );
+  }
+
+  /** Выдать подарочную ссылку вручную (оплата картой МИР и т.п.). */
+  async adminCreate(dto: { collectionType: string; collectionId: string; note?: string }) {
+    const itemType =
+      dto.collectionType === 'WORKOUT' ? 'WORKOUT_COLLECTION' : 'RECIPE_COLLECTION';
+    const exists =
+      itemType === 'WORKOUT_COLLECTION'
+        ? await this.prisma.workoutCollection.findUnique({ where: { id: dto.collectionId } })
+        : await this.prisma.recipeCollection.findUnique({ where: { id: dto.collectionId } });
+    if (!exists) throw new BadRequestException('Сборник не найден');
+    const g = await this.prisma.gift.create({
+      data: {
+        code: newGiftCode(),
+        itemType,
+        itemId: dto.collectionId,
+        source: 'ADMIN',
+        note: (dto.note || '').trim().slice(0, 200) || null,
+      },
+    });
+    return { id: g.id, link: giftLink(g.code), title: exists.title };
+  }
+
+  /** Отменить ещё не открытый подарок (ссылка перестаёт работать). */
+  async adminRevoke(id: string) {
+    const g = (await this.prisma.gift.findUnique({ where: { id } })) as GiftRow | null;
+    if (!g) throw new NotFoundException('Подарок не найден');
+    if (g.redeemedById) {
+      throw new ConflictException('Подарок уже открыт — отменить его нельзя');
+    }
+    await this.prisma.gift.update({
+      where: { id },
+      data: { revokedAt: g.revokedAt ?? new Date() },
+    });
+    return { ok: true };
+  }
+}

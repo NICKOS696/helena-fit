@@ -15,6 +15,7 @@ import { ExerciseGuidePage } from '@/pages/ExerciseGuidePage'
 import { ExerciseGroupPage } from '@/pages/ExerciseGroupPage'
 import { ExerciseDetailPage } from '@/pages/ExerciseDetailPage'
 import { CoursesPage, CourseDetailPage } from '@/pages/CoursePage'
+import { GiftsPage, GiftOpenPage } from '@/pages/GiftsPage'
 
 export const AppRoutes = () => {
   return (
@@ -32,6 +33,8 @@ export const AppRoutes = () => {
         <Route path="profile/:section" element={<ProfilePage />} />
         <Route path="progress" element={<ProgressPage />} />
         <Route path="progress/:section" element={<ProgressPage />} />
+        <Route path="gifts" element={<GiftsPage />} />
+        <Route path="gift/:code" element={<GiftOpenPage />} />
         <Route path="cabinet" element={<CabinetPage />} />
         <Route path="cabinet/payments" element={<CabinetPage />} />
         <Route path="course" element={<CoursesPage />} />

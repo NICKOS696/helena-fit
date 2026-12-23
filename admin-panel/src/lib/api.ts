@@ -74,6 +74,14 @@ export const adminWorkoutsApi = {
     api.delete(`/admin/workout-collections/${collectionId}/sections/${sectionId}/items/${itemId}`),
 }
 
+// Подарки: одноразовые ссылки на сборник (оплата в боте или выданы вручную)
+export const adminGiftsApi = {
+  list: () => api.get('/admin/gifts'),
+  create: (data: { collectionType: 'WORKOUT' | 'RECIPE'; collectionId: string; note?: string }) =>
+    api.post('/admin/gifts', data),
+  revoke: (id: string) => api.delete(`/admin/gifts/${id}`),
+}
+
 export const adminRecipesApi = {
   getCollections: () => api.get('/admin/recipes/collections'),
   getCollection: (id: string) => api.get(`/admin/recipes/collections/${id}`),

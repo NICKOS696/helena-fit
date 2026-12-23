@@ -32,6 +32,13 @@ const trackAdClick = () => {
     const sp =
       (tg as any)?.initDataUnsafe?.start_param ||
       new URLSearchParams(window.location.search).get('tgWebAppStartParam')
+    // Подарочная ссылка (?startapp=gift_<код>) — это не реклама: сразу ведём
+    // на экран подарка и в рекламную статистику не пишем.
+    const gift = /^gift_([A-Za-z0-9]{6,40})$/.exec(String(sp || ''))
+    if (gift) {
+      sessionStorage.setItem('ad_route', `/gift/${gift[1]}`)
+      return
+    }
     if (sp) {
       analyticsApi
         .trackView({ itemType: 'AD' as any, itemId: String(sp).slice(0, 64) })

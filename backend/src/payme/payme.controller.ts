@@ -1,6 +1,7 @@
 import { Controller, Post, Body, Headers, Get, Query, UseGuards, Request, HttpCode } from '@nestjs/common';
 import { PaymeService } from './payme.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { canBuyGift } from '../gifts/gift-code';
 
 @Controller('payme')
 export class PaymeController {
@@ -18,6 +19,7 @@ export class PaymeController {
       collectionId: string;
       collectionType: 'WORKOUT' | 'RECIPE';
       amount: number;
+      gift?: boolean;
     },
   ) {
     console.log('req.user:', req.user); // Отладка
@@ -32,6 +34,8 @@ export class PaymeController {
       collectionId: body.collectionId.toString(),
       collectionType: body.collectionType,
       amount: body.amount,
+      // Подарки пока в проверке: покупать в подарок могут только доверенные ID
+      gift: body.gift === true && canBuyGift(req.user.telegramId),
     });
 
     return {

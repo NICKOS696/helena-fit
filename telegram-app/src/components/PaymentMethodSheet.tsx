@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { ArrowLeft, X, Copy, Check, CreditCard, MessageCircle } from 'lucide-react'
+import { ArrowLeft, X, Copy, Check, CreditCard, MessageCircle, Gift } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { paymeApi } from '@/lib/api'
+import { isPreviewUser } from '@/lib/preview'
+import { showPaymentError } from '@/lib/payments'
 import {
   RUBLE_CARD,
   RUBLE_CARD_HOLDER,
@@ -15,6 +19,11 @@ interface Props {
   collectionTitle: string
   isPaymeLoading: boolean
   onPayme: () => void
+  // Нужны для покупки в подарок (оплата тем же Payme, доступ — по ссылке)
+  collectionId?: string
+  collectionType?: 'WORKOUT' | 'RECIPE'
+  // Открыть сразу на шаге «в подарок» (с экрана «Подарки»)
+  startInGift?: boolean
 }
 
 export const PaymentMethodSheet = ({
@@ -24,8 +33,17 @@ export const PaymentMethodSheet = ({
   collectionTitle,
   isPaymeLoading,
   onPayme,
+  collectionId,
+  collectionType,
+  startInGift,
 }: Props) => {
-  const [view, setView] = useState<'choose' | 'ruble'>('choose')
+  const [chosen, setView] = useState<'choose' | 'ruble' | 'gift'>('choose')
+  const view = startInGift ? 'gift' : chosen
+  const [giftLoading, setGiftLoading] = useState(false)
+  const navigate = useNavigate()
+  // Подарки пока на проверке — видят только владелец и Елена
+  const canGift = isPreviewUser() && !!collectionId && !!collectionType
+  const onGiftsPage = !!startInGift
   const [copied, setCopied] = useState(false)
 
   if (!open) return null
@@ -45,6 +63,30 @@ export const PaymentMethodSheet = ({
       setTimeout(() => setCopied(false), 1500)
     } catch {
       /* no-op */
+    }
+  }
+
+  const payGift = async () => {
+    if (!collectionId || !collectionType || giftLoading) return
+    try {
+      haptic.impact('medium')
+      setGiftLoading(true)
+      const res = await paymeApi.createPayment({
+        collectionId,
+        collectionType,
+        amount: finalPriceSum,
+        gift: true,
+      })
+      const w = tg as any
+      if (w?.openLink) w.openLink(res.data.paymentUrl)
+      else window.open(res.data.paymentUrl, '_blank')
+      close()
+      // На экране подарков ждём оплату и показываем готовую ссылку
+      navigate('/gifts?wait=1', { replace: onGiftsPage })
+    } catch {
+      showPaymentError()
+    } finally {
+      setGiftLoading(false)
     }
   }
 
@@ -105,7 +147,22 @@ export const PaymentMethodSheet = ({
               <CreditCard className="w-5 h-5 text-text-secondary" />
             </button>
 
-            {/* Нет Payme / покупка в подарок — договоримся об оплате в переписке */}
+            {canGift && (
+              <button
+                onClick={() => setView('gift')}
+                className="w-full flex items-center justify-between p-4 rounded-xl border border-gray-200 mb-3 active:scale-[0.98] transition-transform"
+              >
+                <div className="text-left">
+                  <p className="font-semibold text-text-primary">В подарок</p>
+                  <p className="text-sm text-text-secondary">
+                    Оплатите вы — сборник откроется у того, кому подарите
+                  </p>
+                </div>
+                <Gift className="w-5 h-5 text-text-secondary shrink-0 ml-3" />
+              </button>
+            )}
+
+            {/* Нет Payme — договоримся об оплате в переписке */}
             <button
               onClick={openSupport}
               className="w-full flex items-center justify-between p-4 rounded-xl border border-gray-200 active:scale-[0.98] transition-transform"
@@ -113,10 +170,67 @@ export const PaymentMethodSheet = ({
               <div className="text-left">
                 <p className="font-semibold text-text-primary">Другой способ</p>
                 <p className="text-sm text-text-secondary">
-                  Нет Payme или хотите купить в подарок? Напишите нам — подберём удобный вариант
+                  Нет Payme? Напишите нам — подберём удобный вариант
                 </p>
               </div>
               <MessageCircle className="w-5 h-5 text-text-secondary shrink-0 ml-3" />
+            </button>
+          </>
+        ) : view === 'gift' ? (
+          <>
+            <div className="flex items-center gap-3 mb-4">
+              {!startInGift && (
+                <button onClick={() => setView('choose')} aria-label="Назад">
+                  <ArrowLeft className="w-6 h-6 text-text-primary" />
+                </button>
+              )}
+              <h3 className="text-lg font-bold text-text-primary flex-1">Сборник в подарок</h3>
+              <button onClick={close} aria-label="Закрыть">
+                <X className="w-6 h-6 text-text-secondary" />
+              </button>
+            </div>
+
+            {/* Тот же стиль, что у строк выбора способа оплаты */}
+            <div className="flex items-center justify-between p-4 rounded-xl border border-gray-200 mb-4">
+              <div className="text-left min-w-0">
+                <p className="font-semibold text-text-primary">{collectionTitle}</p>
+                <p className="text-sm text-text-secondary">
+                  В подарок · {finalPriceSum.toLocaleString('ru-RU')} сум
+                </p>
+              </div>
+              <Gift className="w-5 h-5 text-text-secondary shrink-0 ml-3" />
+            </div>
+
+            <div className="space-y-3 mb-5 px-1">
+              {[
+                ['Оплатите сборник', 'Через Payme, как обычную покупку'],
+                ['Получите ссылку', 'И готовое поздравление к ней'],
+                ['Отправьте близкому', 'Сборник откроется у него в боте'],
+              ].map(([title, text], i) => (
+                <div key={title} className="flex items-start gap-3">
+                  <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-[13px] font-semibold flex items-center justify-center shrink-0">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14.5px] font-medium text-text-primary leading-tight">{title}</p>
+                    <p className="text-[13px] text-text-secondary mt-0.5">{text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={payGift}
+              disabled={giftLoading}
+              className="w-full bg-primary text-white py-3 rounded-xl font-medium active:scale-95 transition-transform disabled:opacity-60"
+            >
+              {giftLoading ? 'Открываю оплату…' : 'Оплатить через Payme'}
+            </button>
+            <button
+              onClick={openSupport}
+              className="w-full text-[13.5px] text-text-secondary pt-3 pb-1"
+            >
+              Нужна карта МИР? <span className="text-primary font-medium">Напишите нам</span>
             </button>
           </>
         ) : (

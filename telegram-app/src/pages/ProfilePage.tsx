@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTelegram } from '@/providers/TelegramProvider'
 import { getTelegramUser } from '@/lib/telegram'
-import { usersApi } from '@/lib/api'
+import { usersApi, giftsApi } from '@/lib/api'
 import { hasNativeBack } from '@/components/HeaderBack'
 import { tg } from '@/lib/telegram'
 import { CalorieCalculator } from '@/components/CalorieCalculator'
-import { User, ShoppingBag, Receipt, ChevronRight, Calculator, ArrowLeft } from 'lucide-react'
+import { User, ShoppingBag, Receipt, ChevronRight, Calculator, ArrowLeft, Gift } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // Строка-переход на отдельный экран профиля
@@ -88,6 +88,14 @@ export const ProfilePage = () => {
     queryKey: ['transactions'],
     queryFn: () => usersApi.getTransactions(),
   })
+
+  // Подарки: строка видна тем, кто может дарить (пока на проверке) или уже дарил
+  const { data: giftsData } = useQuery({
+    queryKey: ['my-gifts'],
+    queryFn: () => giftsApi.my(),
+  })
+  const myGifts = giftsData?.data?.gifts || []
+  const showGifts = !!giftsData?.data?.canBuy || myGifts.length > 0
 
   const profile = profileData?.data
   const access = accessData?.data
@@ -266,6 +274,18 @@ export const ProfilePage = () => {
           count={transactions.length}
           onClick={() => open('purchases')}
         />
+        {showGifts && (
+          <Row
+            icon={<Gift className="w-[20px] h-[20px]" strokeWidth={1.9} />}
+            title="Подарки"
+            subtitle="Подарить сборник близкому человеку"
+            count={myGifts.length}
+            onClick={() => {
+              navigate('/gifts')
+              window.scrollTo(0, 0)
+            }}
+          />
+        )}
       </div>
 
       <button

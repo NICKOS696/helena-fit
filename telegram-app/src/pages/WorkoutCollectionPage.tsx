@@ -234,6 +234,8 @@ export const WorkoutCollectionPage = () => {
           onClose={() => setShowPayMethods(false)}
           finalPriceSum={collection.finalPrice}
           collectionTitle={collection.title}
+          collectionId={id}
+          collectionType="WORKOUT"
           isPaymeLoading={isPaymentLoading}
           onPayme={() => {
             setShowPayMethods(false)

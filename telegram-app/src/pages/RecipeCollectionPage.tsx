@@ -487,6 +487,8 @@ export const RecipeCollectionPage = () => {
           onClose={() => setShowPayMethods(false)}
           finalPriceSum={collection.finalPrice}
           collectionTitle={collection.title}
+          collectionId={id}
+          collectionType="RECIPE"
           isPaymeLoading={isPaymentLoading}
           onPayme={() => {
             setShowPayMethods(false)

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import * as crypto from 'crypto';
+import { newGiftCode } from '../gifts/gift-code';
 
 @Injectable()
 export class PaymeService {
@@ -18,6 +19,7 @@ export class PaymeService {
     collectionId: string;
     collectionType: 'WORKOUT' | 'RECIPE';
     amount?: number; // ИГНОРИРУЕТСЯ: цену считаем на сервере, не доверяем клиенту
+    gift?: boolean; // покупка в подарок: доступ получит тот, кто откроет ссылку
   }): Promise<string> {
     const { userId, collectionId, collectionType } = params;
 
@@ -53,6 +55,7 @@ export class PaymeService {
         amount,
         status: 'PENDING',
         paymentMethod: 'PAYME',
+        isGift: !!params.gift,
       },
     });
 
@@ -367,17 +370,43 @@ export class PaymeService {
 
     const performTime = Date.now();
 
-    // Обновляем статус на COMPLETED
-    await this.prisma.transaction.update({
-      where: { id: transaction.id },
-      data: {
-        status: 'COMPLETED',
-        paymePerformTime: BigInt(performTime),
-      },
-    });
+    if (transaction.isGift) {
+      // Покупка в подарок: доступ покупателю НЕ открываем. Вместе со сменой
+      // статуса (одной операцией) создаём подарок с одноразовой ссылкой.
+      await this.prisma.$transaction([
+        this.prisma.transaction.update({
+          where: { id: transaction.id },
+          data: {
+            status: 'COMPLETED',
+            paymePerformTime: BigInt(performTime),
+          },
+        }),
+        this.prisma.gift.upsert({
+          where: { transactionId: transaction.id },
+          update: {},
+          create: {
+            code: newGiftCode(),
+            buyerId: transaction.userId,
+            itemType: transaction.itemType,
+            itemId: transaction.itemId,
+            transactionId: transaction.id,
+            source: 'PAYME',
+          },
+        }),
+      ]);
+    } else {
+      // Обновляем статус на COMPLETED
+      await this.prisma.transaction.update({
+        where: { id: transaction.id },
+        data: {
+          status: 'COMPLETED',
+          paymePerformTime: BigInt(performTime),
+        },
+      });
 
-    // Выдаем доступ к сборнику
-    await this.grantAccess(transaction);
+      // Выдаем доступ к сборнику
+      await this.grantAccess(transaction);
+    }
 
     return {
       result: {
@@ -454,8 +483,12 @@ export class PaymeService {
         },
       });
 
-      // Отзываем доступ
-      await this.revokeAccess(transaction);
+      // Отзываем доступ (для подарка — гасим ссылку и доступ того, кто её открыл)
+      if (transaction.isGift) {
+        await this.revokeGift(transaction);
+      } else {
+        await this.revokeAccess(transaction);
+      }
 
       return {
         result: {
@@ -533,6 +566,28 @@ export class PaymeService {
           userId,
           collectionId: itemId,
         },
+      });
+    }
+  }
+
+  /**
+   * Возврат денег за подарок: ссылка перестаёт работать; если подарок уже
+   * открыли — доступ у получателя снимается.
+   */
+  private async revokeGift(transaction: any) {
+    const gift = await this.prisma.gift.findUnique({
+      where: { transactionId: transaction.id },
+    });
+    if (!gift) return;
+    await this.prisma.gift.update({
+      where: { id: gift.id },
+      data: { revokedAt: gift.revokedAt ?? new Date() },
+    });
+    if (gift.redeemedById) {
+      await this.revokeAccess({
+        userId: gift.redeemedById,
+        itemType: gift.itemType,
+        itemId: gift.itemId,
       });
     }
   }
