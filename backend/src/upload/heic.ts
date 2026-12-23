@@ -73,7 +73,6 @@ async function convert(src: string, out: string): Promise<void> {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const sharp = require('sharp');
     await sharp(png, { limitInputPixels: MAX_PIXELS })
-      .withIccProfile('p3')
       .jpeg({ quality: 93, chromaSubsampling: '4:4:4', mozjpeg: true })
       .toFile(out);
   } finally {
@@ -87,7 +86,9 @@ async function convert(src: string, out: string): Promise<void> {
  * поэтому в хранилище он попадать не должен.
  *
  * Цвет: декодируем в PNG без потерь (с цветовым профилем камеры), затем
- * переводим в Display P3 и вшиваем профиль — широкий охват iPhone сохраняется.
+ * пересчитываем в обычный sRGB. Профиль не вшиваем нарочно: фоновая
+ * оптимизация картинок на сервере срезает профили, и фото в Display P3 после
+ * неё выглядело бы блёклым. sRGB без профиля везде показывается одинаково.
  * Поворот применяет сам декодер.
  */
 export async function heicToJpeg(file: Express.Multer.File): Promise<void> {
