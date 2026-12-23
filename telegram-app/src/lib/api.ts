@@ -117,6 +117,7 @@ export const giftsApi = {
   my: () => api.get('/gifts/my'),
   preview: (code: string) => api.get(`/gifts/${code}`),
   redeem: (code: string) => api.post(`/gifts/${code}/redeem`),
+  prepareShare: (id: string) => api.post(`/gifts/my/${id}/share`),
 }
 
 // Клиентская зона (для клиентов тренера)

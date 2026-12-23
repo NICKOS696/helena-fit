@@ -39,11 +39,33 @@ type GiftItem = {
 
 const GiftCard = ({ g }: { g: GiftItem }) => {
   const [copied, setCopied] = useState(false)
-  const send = () => {
-    haptic.impact('medium')
+  const [sending, setSending] = useState(false)
+  // Запасной путь: обычный текст со ссылкой (старые версии Telegram)
+  const sendText = () =>
     openTg(
       `https://t.me/share/url?url=${encodeURIComponent(g.shareLink || g.link)}&text=${encodeURIComponent(greeting(g.title))}`,
     )
+  const send = async () => {
+    if (sending) return
+    haptic.impact('medium')
+    const w = tg as any
+    // Открытка с фото и кнопкой — в Telegram 8.0 и новее
+    if (typeof w?.shareMessage === 'function' && w.isVersionAtLeast?.('8.0')) {
+      setSending(true)
+      try {
+        const res = await giftsApi.prepareShare(g.id)
+        const preparedId = res.data?.preparedId
+        if (preparedId) {
+          w.shareMessage(preparedId)
+          return
+        }
+      } catch {
+        /* не вышло — отправим текстом */
+      } finally {
+        setSending(false)
+      }
+    }
+    sendText()
   }
   const copy = async () => {
     try {
@@ -94,7 +116,7 @@ const GiftCard = ({ g }: { g: GiftItem }) => {
             className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-white h-10 rounded-full text-[13.5px] font-medium active:scale-[0.98] transition-transform"
           >
             <Send className="w-[15px] h-[15px]" />
-            Отправить
+            {sending ? 'Готовлю…' : 'Отправить'}
           </button>
           <button
             onClick={copy}

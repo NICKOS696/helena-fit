@@ -54,6 +54,13 @@ export class GiftsController {
     };
   }
 
+  /** Готовит открытку (фото + кнопка) для отправки из бота. */
+  @Post('my/:id/share')
+  @UseGuards(JwtAuthGuard)
+  async share(@Param('id') id: string, @Request() req) {
+    return this.gifts.prepareShare(id, uid(req));
+  }
+
   @Get(':code')
   @UseGuards(OptionalJwtAuthGuard)
   async preview(@Param('code') code: string, @Request() req) {

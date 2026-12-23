@@ -93,6 +93,82 @@ export class GiftsService {
     );
   }
 
+  /** Полный адрес обложки в JPEG (PNG-обложки имеют лёгкую копию в /uploads/opt/). */
+  private coverUrl(cover?: string | null): string {
+    let img = cover || '';
+    const m = img.match(/^(.*\/uploads\/)([^/]+)\.png$/i);
+    if (m) img = `${m[1]}opt/${m[2]}.jpg`;
+    if (img.startsWith('/')) img = siteOrigin() + img;
+    return img;
+  }
+
+  /**
+   * Открытка для отправки из бота: фото сборника, поздравление и кнопка
+   * «Открыть подарок». Telegram готовит сообщение, а покупатель сам выбирает,
+   * кому его отправить. Возвращает id заготовки или null, если не вышло
+   * (тогда приложение отправит обычный текст со ссылкой).
+   */
+  async prepareShare(giftId: string, userId: string): Promise<{ preparedId: string | null }> {
+    const g = (await this.prisma.gift.findUnique({ where: { id: giftId } })) as GiftRow | null;
+    if (!g || g.buyerId !== userId) throw new NotFoundException('Подарок не найден');
+    if (statusOf(g) !== 'available') throw new ConflictException('Подарок уже открыт или отменён');
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const buyer = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { telegramId: true },
+    });
+    if (!token || !buyer?.telegramId) return { preparedId: null };
+
+    const c = await this.collectionOf(g);
+    const text = `🎁 У меня для тебя подарок — «${c.title}» от Helena Fit. Нажми на кнопку, и он откроется у тебя в боте 💚`;
+    const reply_markup = {
+      inline_keyboard: [[{ text: '🎁 Открыть подарок', url: giftLink(g.code) }]],
+    };
+    const img = this.coverUrl(c.coverImage);
+    const result = img
+      ? {
+          type: 'photo',
+          id: g.id.slice(0, 32),
+          photo_url: img,
+          thumbnail_url: img,
+          caption: text,
+          reply_markup,
+        }
+      : {
+          type: 'article',
+          id: g.id.slice(0, 32),
+          title: 'Подарок',
+          input_message_content: { message_text: text },
+          reply_markup,
+        };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(`${API_BASE}/bot${token}/savePreparedInlineMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: Number(buyer.telegramId),
+          result,
+          allow_user_chats: true,
+          allow_group_chats: true,
+        }),
+        signal: controller.signal,
+      });
+      const json: any = await res.json();
+      if (!json.ok) {
+        this.logger.warn(`Gift card prepare failed: ${json.description || res.status}`);
+        return { preparedId: null };
+      }
+      return { preparedId: json.result?.id || null };
+    } catch (e) {
+      this.logger.warn(`Gift card prepare error: ${(e as Error).message}`);
+      return { preparedId: null };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /**
    * Страница-открытка для ссылки в сообщении: Telegram берёт из неё картинку и
    * подпись для карточки, а человека она сразу перекидывает в бот.
@@ -104,11 +180,7 @@ export class GiftsService {
     const c = await this.collectionOf(g);
     const esc = (v: string) =>
       v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    // PNG-обложки на сервере имеют лёгкую JPEG-копию в /uploads/opt/
-    let img = c.coverImage || '';
-    const m = img.match(/^(.*\/uploads\/)([^/]+)\.png$/i);
-    if (m) img = `${m[1]}opt/${m[2]}.jpg`;
-    if (img.startsWith('/')) img = siteOrigin() + img;
+    const img = this.coverUrl(c.coverImage);
     const to = giftLink(g.code);
     const title = '🎁 Вам подарок от Helena Fit';
     const desc = `«${c.title}» — нажмите, чтобы открыть подарок в боте`;
