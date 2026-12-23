@@ -98,16 +98,18 @@ const GiftCard = ({ g }: { g: GiftItem }) => {
           </span>
         )}
         <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-semibold text-text-primary leading-snug truncate">{g.title}</p>
-          <p className="text-[12.5px] text-text-secondary mt-0.5 truncate">
-            {g.status === 'redeemed'
-              ? `${day(g.redeemedAt)}${g.redeemedByName ? ` · ${g.redeemedByName}` : ''}`
-              : `Куплен ${day(g.createdAt)}`}
-          </p>
+          <p className="text-[15px] font-semibold text-text-primary leading-snug">{g.title}</p>
+          <div className="flex items-center gap-2 mt-1 min-w-0">
+            <span className={`shrink-0 text-[11.5px] font-medium px-2 py-0.5 rounded-full ${PILL[g.status][1]}`}>
+              {PILL[g.status][0]}
+            </span>
+            <span className="text-[12.5px] text-text-secondary truncate">
+              {g.status === 'redeemed'
+                ? `${day(g.redeemedAt)}${g.redeemedByName ? ` · ${g.redeemedByName}` : ''}`
+                : day(g.createdAt)}
+            </span>
+          </div>
         </div>
-        <span className={`shrink-0 text-[11.5px] font-medium px-2.5 py-1 rounded-full ${PILL[g.status][1]}`}>
-          {PILL[g.status][0]}
-        </span>
       </div>
       {g.status === 'available' && (
         <div className="flex gap-2 mt-3 pt-3 border-t border-[#EFECE4]">
@@ -120,10 +122,10 @@ const GiftCard = ({ g }: { g: GiftItem }) => {
           </button>
           <button
             onClick={copy}
-            className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full border border-[#E4E0D6] text-[#5A6447] text-[13.5px] font-medium active:scale-[0.98] transition-transform"
+            aria-label="Скопировать поздравление и ссылку"
+            className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border border-[#E4E0D6] text-[#5A6447] active:scale-[0.98] transition-transform"
           >
-            {copied ? <Check className="w-[15px] h-[15px]" /> : <Copy className="w-[15px] h-[15px]" />}
-            {copied ? 'Скопировано' : 'Скопировать'}
+            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
           </button>
         </div>
       )}
