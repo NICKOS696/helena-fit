@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 import { Home, Dumbbell, UtensilsCrossed, User, Flame } from "lucide-react";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { isPreviewUser } from "@/lib/preview";
+import { getTelegramUser } from "@/lib/telegram";
 import { clientsApi } from "@/lib/api";
 
 const navItems = [
@@ -23,7 +23,9 @@ export const BottomNav = () => {
   const isClient = !!clientMe?.data?.isClient;
   // Кабинет — у всех личных клиенток: в нём и абонемент, и замеры с фото
   const showCabinet = !!isClient;
-  const showCourse = !showCabinet && (isPreviewUser() || import.meta.env.DEV);
+  // Кнопка «Курс» — тестовая, только у владельца (Николай). У Елены её нет.
+  const isOwner = getTelegramUser()?.id === 89761488;
+  const showCourse = !showCabinet && (isOwner || import.meta.env.DEV);
   const center = showCabinet
     ? { to: "/cabinet", label: "Мой кабинет" }
     : showCourse
