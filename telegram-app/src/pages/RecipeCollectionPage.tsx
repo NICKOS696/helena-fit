@@ -586,7 +586,8 @@ export const RecipeCollectionPage = () => {
           const presentCategories = categories.filter(
             (c) =>
               c.value !== 'all' &&
-              collection.recipes?.some((r: any) => r.category === c.value),
+              // Новогодние живут только в своей вкладке и категорий не создают
+              collection.recipes?.some((r: any) => r.category === c.value && !r.isNewYear),
           )
           const hasNewYear = collection.recipes?.some((r: any) => r.isNewYear)
           const filterButtons = [
@@ -633,7 +634,7 @@ export const RecipeCollectionPage = () => {
             }
             // Фильтр по категории
             if (selectedCategory !== 'all') {
-              return recipe.category === selectedCategory
+              return recipe.category === selectedCategory && !recipe.isNewYear
             }
             return true
           })
