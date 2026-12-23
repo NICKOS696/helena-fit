@@ -17,8 +17,12 @@ export const ImageUpload = ({ value, onChange, label }: ImageUploadProps) => {
     const file = e.target.files?.[0]
     if (!file) return
 
+    // Фото с iPhone (HEIC): Windows часто не сообщает тип, смотрим на имя.
+    // Сервер сам превращает такой файл в JPEG.
+    const heic = /\.(heic|heif)$/i.test(file.name)
+
     // Проверка типа файла
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith('image/') && !heic) {
       alert('Пожалуйста, выберите изображение')
       return
     }
@@ -33,11 +37,14 @@ export const ImageUpload = ({ value, onChange, label }: ImageUploadProps) => {
       setUploading(true)
       
       // Показываем превью сразу
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setPreview(e.target?.result as string)
+      // (HEIC браузер показать не может — превью появится после загрузки)
+      if (!heic) {
+        const reader = new FileReader()
+        reader.onload = (e) => {
+          setPreview(e.target?.result as string)
+        }
+        reader.readAsDataURL(file)
       }
-      reader.readAsDataURL(file)
 
       // Загружаем на сервер
       const response = await uploadApi.uploadImage(file)
@@ -94,7 +101,7 @@ export const ImageUpload = ({ value, onChange, label }: ImageUploadProps) => {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             onChange={handleFileSelect}
             className="hidden"
             disabled={uploading}

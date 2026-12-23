@@ -1,7 +1,7 @@
 FROM node:18-alpine
 
-# Устанавливаем OpenSSL для Prisma
-RUN apk add --no-cache openssl
+# OpenSSL для Prisma; libheif-tools — чтение фото HEIC с iPhone
+RUN apk add --no-cache openssl libheif-tools
 
 WORKDIR /app
 

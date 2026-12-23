@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMeasurementDto } from './dto/measurement.dto';
 import { join, resolve } from 'path';
+import { heicToJpeg, isHeic } from '../upload/heic';
 import { access, mkdir, rename, unlink } from 'fs/promises';
 
 // Приватное хранилище фото (nginx его не раздаёт, доступ только через API)
@@ -437,8 +438,11 @@ export class ClientsService {
   ) {
     if (!file) throw new ConflictException('Файл не получен');
     if (!['FRONT', 'SIDE_LEFT', 'SIDE_RIGHT', 'BACK'].includes(angle)) {
+      await this.dropFile(file.filename);
       throw new ConflictException('Неверный ракурс');
     }
+    // Фото с iPhone (HEIC) браузеры не показывают — сразу делаем JPEG
+    if (isHeic(file)) await heicToJpeg(file);
     // Новое фото ракурса заменяет прежнее за тот же день (и его файл).
     // Границы дня — по Ташкенту (UTC+5), как их видит пользователь.
     const TZ_MS = 5 * 3600 * 1000;

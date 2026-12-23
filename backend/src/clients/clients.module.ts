@@ -4,6 +4,7 @@ import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { ClientsService, PRIVATE_UPLOAD_DIR } from './clients.service';
 import { ClientsController } from './clients.controller';
+import { isHeic } from '../upload/heic';
 import { AdminClientsController } from './admin-clients.controller';
 import { ClientRemindersService } from './client-reminders.service';
 import { ClientPassesService } from './client-passes.service';
@@ -14,7 +15,6 @@ const ALLOWED_MIME: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
-  'image/heic': '.heic',
 };
 
 // Клиентская зона тренера: изолированный модуль, существующие фичи не трогает.
@@ -34,12 +34,13 @@ const ALLOWED_MIME: Record<string, string> = {
             .map(() => Math.round(Math.random() * 16).toString(16))
             .join('');
           // Расширение из доверенного mime-типа, не из имени клиента
-          const ext = ALLOWED_MIME[file.mimetype] || '.jpg';
+          // HEIC сохраняем временно: сервис сразу превращает его в JPEG
+          const ext = isHeic(file) ? '.heic' : ALLOWED_MIME[file.mimetype] || '.jpg';
           cb(null, `${randomName}${ext}`);
         },
       }),
       fileFilter: (req, file, cb) => {
-        if (ALLOWED_MIME[file.mimetype]) {
+        if (ALLOWED_MIME[file.mimetype] || isHeic(file)) {
           cb(null, true);
         } else {
           cb(
