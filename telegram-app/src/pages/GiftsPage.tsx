@@ -12,8 +12,10 @@ import { optUrl } from '@/utils/thumb'
 const CARD = 'bg-white rounded-[20px] shadow-card'
 
 // Поздравление, которое уходит другу вместе со ссылкой
-const greeting = (title: string) =>
-  `🎁 У меня для тебя подарок — «${title}» от Helena Fit.\nНажми на ссылку, и он откроется у тебя в боте 💚`
+const greeting = (title: string, type?: string) =>
+  type === 'WORKOUT'
+    ? `🎁 Это тебе! Дарю «${title}» от Helena Fit — тренировки, которые легко встроить в свой день. Открывай по ссылке 💚`
+    : `🎁 Это тебе! Дарю «${title}» от Helena Fit — вкусно, просто и без лишних калорий. Открывай по ссылке 💚`
 
 const day = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : ''
@@ -29,6 +31,7 @@ type GiftItem = {
   link: string
   status: 'available' | 'redeemed' | 'revoked'
   title: string
+  type?: 'WORKOUT' | 'RECIPE'
   createdAt: string
   redeemedAt?: string | null
   redeemedByName?: string
@@ -39,12 +42,12 @@ const GiftCard = ({ g }: { g: GiftItem }) => {
   const send = () => {
     haptic.impact('medium')
     openTg(
-      `https://t.me/share/url?url=${encodeURIComponent(g.link)}&text=${encodeURIComponent(greeting(g.title))}`,
+      `https://t.me/share/url?url=${encodeURIComponent(g.link)}&text=${encodeURIComponent(greeting(g.title, g.type))}`,
     )
   }
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${greeting(g.title)}\n${g.link}`)
+      await navigator.clipboard.writeText(`${greeting(g.title, g.type)}\n${g.link}`)
       haptic.notify('success')
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
