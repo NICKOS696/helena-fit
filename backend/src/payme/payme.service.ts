@@ -474,19 +474,31 @@ export class PaymeService {
     // Если транзакция выполнена (state = 2), проверяем возможность возврата
     if (transaction.status === 'COMPLETED') {
       const cancelTime = Date.now();
-      await this.prisma.transaction.update({
-        where: { id: transaction.id },
-        data: {
-          status: 'REFUNDED',
-          paymeCancelTime: BigInt(cancelTime),
-          paymeReason: reason || null,
-        },
-      });
-
-      // Отзываем доступ (для подарка — гасим ссылку и доступ того, кто её открыл)
       if (transaction.isGift) {
-        await this.revokeGift(transaction);
+        // Подарок: статус возврата, гашение ссылки и снятие доступа у того,
+        // кто её открыл, — одной операцией (либо всё, либо ничего).
+        await this.prisma.$transaction(async (tx) => {
+          await tx.transaction.update({
+            where: { id: transaction.id },
+            data: {
+              status: 'REFUNDED',
+              paymeCancelTime: BigInt(cancelTime),
+              paymeReason: reason || null,
+            },
+          });
+          await this.revokeGift(transaction, tx);
+        });
       } else {
+        await this.prisma.transaction.update({
+          where: { id: transaction.id },
+          data: {
+            status: 'REFUNDED',
+            paymeCancelTime: BigInt(cancelTime),
+            paymeReason: reason || null,
+          },
+        });
+
+        // Отзываем доступ
         await this.revokeAccess(transaction);
       }
 
@@ -574,21 +586,22 @@ export class PaymeService {
    * Возврат денег за подарок: ссылка перестаёт работать; если подарок уже
    * открыли — доступ у получателя снимается.
    */
-  private async revokeGift(transaction: any) {
-    const gift = await this.prisma.gift.findUnique({
+  private async revokeGift(transaction: any, tx: any) {
+    const found = await tx.gift.findUnique({
       where: { transactionId: transaction.id },
     });
-    if (!gift) return;
-    await this.prisma.gift.update({
-      where: { id: gift.id },
-      data: { revokedAt: gift.revokedAt ?? new Date() },
+    if (!found) return;
+    // Сначала гасим, и уже по записи ПОСЛЕ гашения смотрим, кто успел открыть
+    const gift = await tx.gift.update({
+      where: { id: found.id },
+      data: { revokedAt: found.revokedAt ?? new Date() },
     });
-    if (gift.redeemedById) {
-      await this.revokeAccess({
-        userId: gift.redeemedById,
-        itemType: gift.itemType,
-        itemId: gift.itemId,
-      });
+    if (!gift.redeemedById) return;
+    const where = { userId: gift.redeemedById, collectionId: gift.itemId };
+    if (gift.itemType === 'WORKOUT_COLLECTION') {
+      await tx.workoutCollectionAccess.deleteMany({ where });
+    } else {
+      await tx.recipeCollectionAccess.deleteMany({ where });
     }
   }
 

@@ -16,6 +16,7 @@ type GiftRow = {
   buyerId: string | null;
   itemType: 'WORKOUT_COLLECTION' | 'RECIPE_COLLECTION';
   itemId: string;
+  transactionId: string | null;
   source: string;
   note: string | null;
   redeemedById: string | null;
@@ -127,30 +128,35 @@ export class GiftsService {
       );
     }
 
-    // Занимаем подарок одной операцией: из двух одновременных нажатий пройдёт одно
-    const claimed = await this.prisma.gift.updateMany({
-      where: { id: g.id, redeemedById: null, revokedAt: null },
-      data: { redeemedById: userId, redeemedAt: new Date() },
-    });
-    if (claimed.count === 0) {
-      throw new ConflictException('Этот подарок уже открыл другой человек');
+    // Подарок за оплату действует, только пока оплата не возвращена
+    if (g.transactionId) {
+      const paid = await this.prisma.transaction.findUnique({
+        where: { id: g.transactionId },
+        select: { status: true },
+      });
+      if (paid?.status !== 'COMPLETED') {
+        throw new ConflictException('Этот подарок отменён');
+      }
     }
-    try {
+
+    // Занять подарок и выдать доступ — одной операцией: из двух одновременных
+    // нажатий пройдёт одно, а отмена/возврат не проскочит между шагами.
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.gift.updateMany({
+        where: { id: g.id, redeemedById: null, revokedAt: null },
+        data: { redeemedById: userId, redeemedAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        throw new ConflictException('Этот подарок уже открыли или отменили');
+      }
       const where = { userId_collectionId: { userId, collectionId: g.itemId } };
       const data = { userId, collectionId: g.itemId };
       if (g.itemType === 'WORKOUT_COLLECTION') {
-        await this.prisma.workoutCollectionAccess.upsert({ where, update: {}, create: data });
+        await tx.workoutCollectionAccess.upsert({ where, update: {}, create: data });
       } else {
-        await this.prisma.recipeCollectionAccess.upsert({ where, update: {}, create: data });
+        await tx.recipeCollectionAccess.upsert({ where, update: {}, create: data });
       }
-    } catch (e) {
-      // Доступ не выдался — возвращаем подарок, чтобы он не сгорел
-      await this.prisma.gift.updateMany({
-        where: { id: g.id, redeemedById: userId },
-        data: { redeemedById: null, redeemedAt: null },
-      });
-      throw e;
-    }
+    });
 
     void this.tellBuyer(g, userId, target.title);
     return { ok: true, ...target };
@@ -233,13 +239,17 @@ export class GiftsService {
   async adminRevoke(id: string) {
     const g = (await this.prisma.gift.findUnique({ where: { id } })) as GiftRow | null;
     if (!g) throw new NotFoundException('Подарок не найден');
-    if (g.redeemedById) {
-      throw new ConflictException('Подарок уже открыт — отменить его нельзя');
-    }
-    await this.prisma.gift.update({
-      where: { id },
-      data: { revokedAt: g.revokedAt ?? new Date() },
+    // Отмена — одной условной записью: если подарок успели открыть, она не пройдёт
+    const done = await this.prisma.gift.updateMany({
+      where: { id, redeemedById: null, revokedAt: null },
+      data: { revokedAt: new Date() },
     });
+    if (done.count === 0) {
+      const now = (await this.prisma.gift.findUnique({ where: { id } })) as GiftRow | null;
+      if (now?.redeemedById) {
+        throw new ConflictException('Подарок уже открыт — отменить его нельзя');
+      }
+    }
     return { ok: true };
   }
 }

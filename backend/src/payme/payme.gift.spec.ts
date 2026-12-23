@@ -39,7 +39,8 @@ describe('PaymeService: подарок', () => {
           calls.push('access.delete:' + args.where.userId);
         },
       },
-      $transaction: async (ops: any[]) => Promise.all(ops),
+      $transaction: async (ops: any) =>
+        typeof ops === 'function' ? ops(prisma) : Promise.all(ops),
     };
     const config: any = { get: () => 'key' };
     const service = new PaymeService(prisma, config);
