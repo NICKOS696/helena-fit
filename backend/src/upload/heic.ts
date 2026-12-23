@@ -38,7 +38,11 @@ const LIMITED = `${LIMITS} exec heif-convert "$1" "$2"`;
 const LIMITED_INFO = `${LIMITS} exec heif-info "$1"`;
 let queue: Promise<unknown> = Promise.resolve();
 
-async function convert(src: string, out: string): Promise<void> {
+async function convert(
+  src: string,
+  out: string,
+  maxSide?: number,
+): Promise<void> {
   // Вся промежуточная работа — в отдельной временной папке вне хранилища:
   // что бы декодер там ни создал, оно удаляется целиком.
   const dir = await mkdtemp(join(tmpdir(), 'heic-'));
@@ -72,7 +76,16 @@ async function convert(src: string, out: string): Promise<void> {
     if (!png) throw new Error('no output');
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const sharp = require('sharp');
-    await sharp(png, { limitInputPixels: MAX_PIXELS })
+    let img = sharp(png, { limitInputPixels: MAX_PIXELS });
+    if (maxSide) {
+      img = img.resize({
+        width: maxSide,
+        height: maxSide,
+        fit: 'inside',
+        withoutEnlargement: true,
+      });
+    }
+    await img
       .jpeg({ quality: 93, chromaSubsampling: '4:4:4', mozjpeg: true })
       .toFile(out);
   } finally {
@@ -91,10 +104,13 @@ async function convert(src: string, out: string): Promise<void> {
  * неё выглядело бы блёклым. sRGB без профиля везде показывается одинаково.
  * Поворот применяет сам декодер.
  */
-export async function heicToJpeg(file: Express.Multer.File): Promise<void> {
+export async function heicToJpeg(
+  file: Express.Multer.File,
+  maxSide?: number,
+): Promise<void> {
   const src = file.path;
   const out = `${src.replace(/\.[^./\\]+$/, '')}.jpg`;
-  const job = queue.then(() => convert(src, out));
+  const job = queue.then(() => convert(src, out, maxSide));
   queue = job.catch(() => undefined);
   try {
     await job;
