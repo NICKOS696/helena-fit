@@ -1,7 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import { unlink } from 'fs/promises';
+import { mkdtemp, readdir, rm, stat, unlink } from 'fs/promises';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 const run = promisify(execFile);
 
@@ -27,6 +29,55 @@ export function isHeic(file: UploadLike): boolean {
 
 const drop = (path: string) => unlink(path).catch(() => undefined);
 
+// Защита от «бомб»: фото больше 60 Мп не разбираем (у iPhone максимум 48 Мп),
+// декодеру ограничиваем память (~2 ГБ) и размер файлов (~300 МБ),
+// а преобразования идут строго по одному.
+const MAX_PIXELS = 60_000_000;
+const LIMITED =
+  'ulimit -v 2000000; ulimit -f 600000; exec heif-convert "$1" "$2"';
+let queue: Promise<unknown> = Promise.resolve();
+
+async function convert(src: string, out: string): Promise<void> {
+  // Вся промежуточная работа — в отдельной временной папке вне хранилища:
+  // что бы декодер там ни создал, оно удаляется целиком.
+  const dir = await mkdtemp(join(tmpdir(), 'heic-'));
+  try {
+    const info = await run('heif-info', [src], { timeout: 20_000 });
+    const sizes = [...info.stdout.matchAll(/image:\s*(\d+)x(\d+)/g)];
+    // Обычное фото — одна картинка; серии из многих кадров не принимаем
+    if (sizes.length < 1 || sizes.length > 3) throw new Error('image count');
+    for (const m of sizes) {
+      const pixels = Number(m[1]) * Number(m[2]);
+      if (!pixels || pixels > MAX_PIXELS) throw new Error('too large');
+    }
+
+    await run('sh', ['-c', LIMITED, 'sh', src, join(dir, 'out.png')], {
+      timeout: 90_000,
+    });
+    // Если картинок несколько, декодер пишет out-1.png, out-2.png… —
+    // берём самую большую, остальное удалится вместе с папкой.
+    const made = await readdir(dir);
+    let png = '';
+    let best = -1;
+    for (const name of made) {
+      const size = (await stat(join(dir, name))).size;
+      if (size > best) {
+        best = size;
+        png = join(dir, name);
+      }
+    }
+    if (!png) throw new Error('no output');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const sharp = require('sharp');
+    await sharp(png, { limitInputPixels: MAX_PIXELS })
+      .withIccProfile('p3')
+      .jpeg({ quality: 93, chromaSubsampling: '4:4:4', mozjpeg: true })
+      .toFile(out);
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
 /**
  * Превращает загруженный HEIC в JPEG рядом с ним и подменяет поля файла
  * (filename, path, mimetype). Исходник удаляется. Браузеры HEIC не показывают,
@@ -38,24 +89,17 @@ const drop = (path: string) => unlink(path).catch(() => undefined);
  */
 export async function heicToJpeg(file: Express.Multer.File): Promise<void> {
   const src = file.path;
-  const base = src.replace(/\.[^./\\]+$/, '');
-  const png = `${base}.tmp.png`;
-  const out = `${base}.jpg`;
+  const out = `${src.replace(/\.[^./\\]+$/, '')}.jpg`;
+  const job = queue.then(() => convert(src, out));
+  queue = job.catch(() => undefined);
   try {
-    await run('heif-convert', [src, png], { timeout: 90_000 });
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const sharp = require('sharp');
-    await sharp(png)
-      .withIccProfile('p3')
-      .jpeg({ quality: 93, chromaSubsampling: '4:4:4', mozjpeg: true })
-      .toFile(out);
+    await job;
   } catch {
     await drop(out);
     throw new BadRequestException(
       'Не получилось прочитать фото в формате HEIC. Попробуйте другое фото или JPEG.',
     );
   } finally {
-    await drop(png);
     await drop(src);
   }
   file.path = out;
