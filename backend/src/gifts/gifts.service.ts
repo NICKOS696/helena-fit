@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { giftLink, newGiftCode } from './gift-code';
+import { giftLink, giftShareLink, newGiftCode, siteOrigin } from './gift-code';
 
 const API_BASE = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
 
@@ -83,6 +83,7 @@ export class GiftsService {
         id: g.id,
         code: g.code,
         link: giftLink(g.code),
+        shareLink: giftShareLink(g.code),
         status: statusOf(g),
         createdAt: g.createdAt,
         redeemedAt: g.redeemedAt,
@@ -90,6 +91,42 @@ export class GiftsService {
         ...(await this.collectionOf(g)),
       })),
     );
+  }
+
+  /**
+   * Страница-открытка для ссылки в сообщении: Telegram берёт из неё картинку и
+   * подпись для карточки, а человека она сразу перекидывает в бот.
+   */
+  async cardHtml(code: string): Promise<string | null> {
+    if (!/^[A-Za-z0-9]{6,40}$/.test(code)) return null;
+    const g = (await this.prisma.gift.findUnique({ where: { code } })) as GiftRow | null;
+    if (!g) return null;
+    const c = await this.collectionOf(g);
+    const esc = (v: string) =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    // PNG-обложки на сервере имеют лёгкую JPEG-копию в /uploads/opt/
+    let img = c.coverImage || '';
+    const m = img.match(/^(.*\/uploads\/)([^/]+)\.png$/i);
+    if (m) img = `${m[1]}opt/${m[2]}.jpg`;
+    if (img.startsWith('/')) img = siteOrigin() + img;
+    const to = giftLink(g.code);
+    const title = '🎁 Вам подарок от Helena Fit';
+    const desc = `«${c.title}» — нажмите, чтобы открыть подарок в боте`;
+    return `<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Helena Fit">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+${img ? `<meta property="og:image" content="${esc(img)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=${esc(to)}">
+</head><body style="font-family:system-ui,sans-serif;background:#F3F1EB;color:#2F302B;text-align:center;padding:48px 20px">
+<p style="font-size:20px;font-weight:600">${esc(title)}</p>
+<p>${esc(desc)}</p>
+<p><a href="${esc(to)}" style="display:inline-block;background:#6F7B58;color:#fff;padding:12px 22px;border-radius:14px;text-decoration:none">Открыть подарок</a></p>
+</body></html>`;
   }
 
   /** Что увидит человек, открывший подарочную ссылку. */

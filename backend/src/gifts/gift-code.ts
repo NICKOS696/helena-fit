@@ -19,3 +19,13 @@ export const BOT_USERNAME =
 
 export const giftLink = (code: string): string =>
   `https://t.me/${BOT_USERNAME}?startapp=gift_${code}`;
+
+// Ссылка «для отправки»: страница нашего сайта с картинкой-превью (обложка
+// сборника), которая сразу перекидывает в бот. Именно её показывает Telegram
+// большой карточкой под сообщением.
+export const SHARE_BASE = process.env.GIFT_SHARE_BASE || 'https://хелена-фит.рф';
+export const giftShareLink = (code: string): string => `${SHARE_BASE}/api/g/${code}`;
+
+// Адрес сайта для абсолютных ссылок на картинки (первый из TELEGRAM_APP_URL)
+export const siteOrigin = (): string =>
+  (process.env.TELEGRAM_APP_URL || '').split(',')[0].trim().replace(/\/+$/, '');

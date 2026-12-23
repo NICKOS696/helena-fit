@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   ForbiddenException,
+  Header,
+  NotFoundException,
   Get,
   Param,
   Post,
@@ -62,6 +64,21 @@ export class GiftsController {
   @UseGuards(JwtAuthGuard)
   async redeem(@Param('code') code: string, @Request() req) {
     return this.gifts.redeem(code, uid(req));
+  }
+}
+
+/** Короткая ссылка-открытка: /api/g/<код> → картинка-превью и переход в бот. */
+@Controller('g')
+export class GiftCardController {
+  constructor(private gifts: GiftsService) {}
+
+  @Get(':code')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=300')
+  async card(@Param('code') code: string) {
+    const html = await this.gifts.cardHtml(code);
+    if (!html) throw new NotFoundException('Подарок не найден');
+    return html;
   }
 }
 

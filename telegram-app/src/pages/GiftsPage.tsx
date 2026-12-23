@@ -7,7 +7,7 @@ import { tg, haptic } from '@/lib/telegram'
 import { hasNativeBack } from '@/components/HeaderBack'
 import { useTelegramBackButton } from '@/hooks/useTelegramBackButton'
 import { PaymentMethodSheet } from '@/components/PaymentMethodSheet'
-import { optUrl } from '@/utils/thumb'
+import { optUrl, thumbUrl, thumbFallback } from '@/utils/thumb'
 
 const CARD = 'bg-white rounded-[20px] shadow-card'
 
@@ -27,9 +27,11 @@ const openTg = (url: string) => {
 type GiftItem = {
   id: string
   link: string
+  shareLink?: string
   status: 'available' | 'redeemed' | 'revoked'
   title: string
   type?: 'WORKOUT' | 'RECIPE'
+  coverImage?: string | null
   createdAt: string
   redeemedAt?: string | null
   redeemedByName?: string
@@ -40,7 +42,7 @@ const GiftCard = ({ g }: { g: GiftItem }) => {
   const send = () => {
     haptic.impact('medium')
     openTg(
-      `https://t.me/share/url?url=${encodeURIComponent(g.link)}&text=${encodeURIComponent(greeting(g.title))}`,
+      `https://t.me/share/url?url=${encodeURIComponent(g.shareLink || g.link)}&text=${encodeURIComponent(greeting(g.title))}`,
     )
   }
   const copy = async () => {
@@ -53,37 +55,53 @@ const GiftCard = ({ g }: { g: GiftItem }) => {
       /* no-op */
     }
   }
+  const PILL: Record<GiftItem['status'], [string, string]> = {
+    available: ['Ждёт получателя', 'bg-[#F7EEDC] text-[#9A6A16]'],
+    redeemed: ['Открыт', 'bg-[#EEF1E6] text-[#4F7A3A]'],
+    revoked: ['Отменён', 'bg-[#F1EFEA] text-[#8B897F]'],
+  }
   return (
-    <div className={`${CARD} p-4`}>
-      <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-full bg-[#EEF1E6] text-[#5A6447] flex items-center justify-center shrink-0">
-          <Gift className="w-5 h-5" strokeWidth={1.9} />
-        </span>
+    <div className={`${CARD} p-3.5`}>
+      <div className="flex items-center gap-3">
+        {g.coverImage ? (
+          <img
+            src={thumbUrl(g.coverImage)}
+            onError={thumbFallback(g.coverImage)}
+            alt=""
+            className="w-[52px] h-[52px] rounded-[14px] object-cover shrink-0 bg-[#F3F1EB]"
+          />
+        ) : (
+          <span className="w-[52px] h-[52px] rounded-[14px] bg-[#EEF1E6] text-[#5A6447] flex items-center justify-center shrink-0">
+            <Gift className="w-[22px] h-[22px]" strokeWidth={1.8} />
+          </span>
+        )}
         <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-semibold text-text-primary leading-snug">{g.title}</p>
-          <p className="text-[13px] text-text-secondary mt-0.5">
-            {g.status === 'available' && `Куплен ${day(g.createdAt)} · ждёт получателя`}
-            {g.status === 'redeemed' &&
-              `Открыт ${day(g.redeemedAt)}${g.redeemedByName ? ` · ${g.redeemedByName}` : ''}`}
-            {g.status === 'revoked' && 'Отменён'}
+          <p className="text-[15px] font-semibold text-text-primary leading-snug truncate">{g.title}</p>
+          <p className="text-[12.5px] text-text-secondary mt-0.5 truncate">
+            {g.status === 'redeemed'
+              ? `${day(g.redeemedAt)}${g.redeemedByName ? ` · ${g.redeemedByName}` : ''}`
+              : `Куплен ${day(g.createdAt)}`}
           </p>
         </div>
+        <span className={`shrink-0 text-[11.5px] font-medium px-2.5 py-1 rounded-full ${PILL[g.status][1]}`}>
+          {PILL[g.status][0]}
+        </span>
       </div>
       {g.status === 'available' && (
-        <div className="flex gap-2 mt-3.5">
+        <div className="flex gap-2 mt-3 pt-3 border-t border-[#EFECE4]">
           <button
             onClick={send}
-            className="flex-1 flex items-center justify-center gap-2 bg-primary text-white py-2.5 rounded-xl text-[14px] font-medium active:scale-[0.98] transition-transform"
+            className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-white h-10 rounded-full text-[13.5px] font-medium active:scale-[0.98] transition-transform"
           >
-            <Send className="w-4 h-4" />
-            Отправить подарок
+            <Send className="w-[15px] h-[15px]" />
+            Отправить
           </button>
           <button
             onClick={copy}
-            aria-label="Скопировать поздравление и ссылку"
-            className="w-11 flex items-center justify-center rounded-xl border border-[#E4E0D6] text-[#5A6447] active:scale-[0.98] transition-transform"
+            className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full border border-[#E4E0D6] text-[#5A6447] text-[13.5px] font-medium active:scale-[0.98] transition-transform"
           >
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-[15px] h-[15px]" /> : <Copy className="w-[15px] h-[15px]" />}
+            {copied ? 'Скопировано' : 'Скопировать'}
           </button>
         </div>
       )}
@@ -194,12 +212,36 @@ export const GiftsPage = () => {
           ‹ Профиль
         </button>
       )}
-      <h1 className="text-[21px] font-semibold text-text-primary">Подарки</h1>
+      {/* Шапка в стиле кабинета: оливковая карточка с приглашением подарить */}
+      <section
+        className="relative overflow-hidden rounded-[20px] text-white p-[18px] shadow-card"
+        style={{ background: 'linear-gradient(135deg,#5E6A48 0%,#7F8B66 55%,#A3AD8A 100%)' }}
+      >
+        <span className="absolute -top-16 -left-10 w-44 h-44 rounded-full bg-white/10" />
+        <Gift
+          aria-hidden
+          className="absolute -right-5 -bottom-6 w-32 h-32 text-white opacity-[0.12] pointer-events-none"
+          strokeWidth={1.2}
+        />
+        <h1 className="relative text-[21px] font-semibold leading-tight">Подарки</h1>
+        <p className="relative text-[13.5px] text-white/85 mt-1 max-w-[250px]">
+          Подарите сборник близкому человеку — он откроется у того, кому вы отправите ссылку
+        </p>
+        {canBuy && (
+          <button
+            onClick={() => setPicking(true)}
+            className="relative mt-3.5 inline-flex items-center gap-1.5 bg-white text-[#4F5A3C] h-10 px-4 rounded-full text-[13.5px] font-semibold active:scale-[0.98] transition-transform"
+          >
+            <Gift className="w-4 h-4" />
+            Подарить сборник
+          </button>
+        )}
+      </section>
 
       {waiting && (
         <div className={`${CARD} p-4 flex items-center gap-3`}>
           <span className="w-5 h-5 rounded-full border-2 border-primary/30 border-t-primary animate-spin shrink-0" />
-          <p className="text-[14px] text-text-secondary">
+          <p className="text-[13.5px] text-text-secondary">
             Ждём подтверждение оплаты. Как только Payme её проведёт, здесь появится ссылка на подарок.
           </p>
         </div>
@@ -215,27 +257,20 @@ export const GiftsPage = () => {
       ) : isPending ? (
         <p className="text-[14px] text-text-secondary px-1">Загружаю…</p>
       ) : gifts.length ? (
-        gifts.map((g) => <GiftCard key={g.id} g={g} />)
+        <>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#A8A69D] px-1 pt-1">
+            Мои подарки
+          </p>
+          {gifts.map((g) => (
+            <GiftCard key={g.id} g={g} />
+          ))}
+        </>
       ) : (
         !waiting && (
-          <div className={`${CARD} p-5 text-center`}>
-            <Gift className="w-9 h-9 mx-auto text-[#B9B6AC]" strokeWidth={1.6} />
-            <p className="text-[15px] font-semibold text-text-primary mt-2">Подарков пока нет</p>
-            <p className="text-[13px] text-text-secondary mt-1">
-              Сборник можно купить для подруги или близкого человека — он откроется у того, кому вы отправите ссылку.
-            </p>
-          </div>
+          <p className="text-[13.5px] text-text-secondary text-center px-6 pt-2">
+            Здесь появятся подарки, которые вы купите, и будет видно, открыли ли их.
+          </p>
         )
-      )}
-
-      {canBuy && (
-        <button
-          onClick={() => setPicking(true)}
-          className="w-full flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-xl font-medium active:scale-[0.98] transition-transform"
-        >
-          <Gift className="w-[18px] h-[18px]" />
-          Подарить сборник
-        </button>
       )}
 
       {picking && (
