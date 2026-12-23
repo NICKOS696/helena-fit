@@ -33,8 +33,9 @@ const drop = (path: string) => unlink(path).catch(() => undefined);
 // декодеру ограничиваем память (~2 ГБ) и размер файлов (~300 МБ),
 // а преобразования идут строго по одному.
 const MAX_PIXELS = 60_000_000;
-const LIMITED =
-  'ulimit -v 2000000; ulimit -f 600000; exec heif-convert "$1" "$2"';
+const LIMITS = 'ulimit -v 2000000; ulimit -f 600000; ulimit -t 120;';
+const LIMITED = `${LIMITS} exec heif-convert "$1" "$2"`;
+const LIMITED_INFO = `${LIMITS} exec heif-info "$1"`;
 let queue: Promise<unknown> = Promise.resolve();
 
 async function convert(src: string, out: string): Promise<void> {
@@ -42,7 +43,9 @@ async function convert(src: string, out: string): Promise<void> {
   // что бы декодер там ни создал, оно удаляется целиком.
   const dir = await mkdtemp(join(tmpdir(), 'heic-'));
   try {
-    const info = await run('heif-info', [src], { timeout: 20_000 });
+    const info = await run('sh', ['-c', LIMITED_INFO, 'sh', src], {
+      timeout: 20_000,
+    });
     const sizes = [...info.stdout.matchAll(/image:\s*(\d+)x(\d+)/g)];
     // Обычное фото — одна картинка; серии из многих кадров не принимаем
     if (sizes.length < 1 || sizes.length > 3) throw new Error('image count');
