@@ -154,6 +154,25 @@ body {
   .garland-color, .garland-twinkle { animation: none; }
 }
 
+/* Новогодний снег на главной */
+.ny-snowflake {
+  position: absolute;
+  top: -16px;
+  filter: drop-shadow(0 0 1px rgba(74, 86, 56, 0.85)) drop-shadow(0 1px 3px rgba(74, 86, 56, 0.45));
+  animation-name: ny-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes ny-snow-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--ny-sway), 52vh, 0) rotate(90deg); }
+  100% { transform: translate3d(0, 104vh, 0) rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-snowflake { display: none; }
+}
+
 /* Место под полосу прокрутки зарезервировано всегда: иначе при переходе с
    длинной страницы на короткую (например, «Курсы») всё, включая нижнее меню,
    сдвигается на ширину полосы. */
