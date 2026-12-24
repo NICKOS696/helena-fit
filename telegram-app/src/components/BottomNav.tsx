@@ -43,7 +43,7 @@ export const BottomNav = () => {
         <svg
           className="ny-drift pointer-events-none absolute left-0 bottom-full w-full"
           viewBox="0 0 360 18"
-          height="18"
+          height="14"
           preserveAspectRatio="none"
           aria-hidden
         >

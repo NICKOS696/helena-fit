@@ -21,7 +21,7 @@ const ARMS = [
 ]
 const ANGLES = [0, 60, 120, 180, 240, 300]
 
-const COUNT = 16
+const COUNT = 28
 
 const FLAKES = Array.from({ length: COUNT }, (_, i) => {
   const layer = i % 3 // 0 — дальний, 1 — средний, 2 — ближний
