@@ -173,6 +173,17 @@ body {
 @keyframes ny-snow-spin {
   to { transform: rotate(360deg); }
 }
+/* Сугроб на нижнем меню: вырастает снизу за минуту после открытия */
+.ny-drift {
+  margin-bottom: -1px;
+  transform-origin: bottom;
+  filter: drop-shadow(0 -1px 1.5px rgba(104, 122, 146, 0.4));
+  animation: ny-drift-grow 60s ease-out both;
+}
+@keyframes ny-drift-grow {
+  from { transform: scaleY(0.15); }
+  to { transform: scaleY(1); }
+}
 @keyframes ny-snow-fall {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(0, 104vh, 0); }
