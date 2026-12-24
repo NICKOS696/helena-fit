@@ -38,17 +38,17 @@ export const BottomNav = () => {
       className="fixed bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[480px] bg-white/95 backdrop-blur border-t border-gray-100 z-50"
       style={{ paddingBottom: "var(--app-safe-bottom)" }}
     >
-      {/* новогодний сугроб: снег понемногу «наметает» на верхний край меню */}
+      {/* новогодний сугроб: снег понемногу «наметает» в углы над меню */}
       {isNewYearMood() && (
         <svg
           className="ny-drift pointer-events-none absolute left-0 bottom-full w-full"
           viewBox="0 0 360 18"
-          height="14"
+          height="16"
           preserveAspectRatio="none"
           aria-hidden
         >
           <path
-            d="M0 18v-8c10-3 22-4 34-2 12-4 32-5 48-1 14 2 26 3 40 1 14-4 28-3 40 1 10 2 28 2 38 0 14-4 36-5 52-2 14 3 28 3 40 1 14-4 34-4 48-1 8 1 16 2 20 3v8Z"
+            d="M0 18V4c14 0 30 3 50 8 30 6 70 7 110 7h40c40 0 80-1 110-7 20-5 36-8 50-8v14Z"
             fill="#fdfeff"
           />
         </svg>
