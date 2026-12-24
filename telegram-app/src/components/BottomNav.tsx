@@ -42,14 +42,14 @@ export const BottomNav = () => {
       {isNewYearMood() && (
         <svg
           className="ny-drift pointer-events-none absolute left-0 bottom-full w-full"
-          viewBox="0 0 360 14"
-          height="14"
+          viewBox="0 0 360 18"
+          height="18"
           preserveAspectRatio="none"
           aria-hidden
         >
           <path
-            d="M0 14V9C18 4 42 3 68 7s44 4 70 1 52-6 80-2 50 5 78 1 46-4 64 1v6Z"
-            fill="#fff"
+            d="M0 18v-8c10-3 22-4 34-2 12-4 32-5 48-1 14 2 26 3 40 1 14-4 28-3 40 1 10 2 28 2 38 0 14-4 36-5 52-2 14 3 28 3 40 1 14-4 34-4 48-1 8 1 16 2 20 3v8Z"
+            fill="#fdfeff"
           />
         </svg>
       )}

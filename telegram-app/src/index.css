@@ -182,8 +182,7 @@ body {
 }
 /* Шапки снега на карточках и круглой кнопке */
 .ny-cap {
-  margin-bottom: -1px;
-  filter: drop-shadow(0 -1px 1.5px rgba(104, 122, 146, 0.4));
+  filter: drop-shadow(0 -0.5px 1px rgba(104, 122, 146, 0.5)) drop-shadow(0 1.5px 1.5px rgba(70, 88, 112, 0.28));
 }
 @keyframes ny-drift-grow {
   from { transform: scaleY(0.15); }
