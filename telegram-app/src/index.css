@@ -154,23 +154,32 @@ body {
   .garland-color, .garland-twinkle { animation: none; }
 }
 
-/* Новогодний снег на главной */
-.ny-snowflake {
+/* Новогодний снег на главной: падение — на внешнем элементе, покачивание — на внутреннем */
+.ny-snow-fall {
   position: absolute;
-  top: -16px;
-  filter: drop-shadow(0 0 1px rgba(74, 86, 56, 0.85)) drop-shadow(0 1px 3px rgba(74, 86, 56, 0.45));
-  animation-name: ny-snow-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
+  top: -14px;
+  animation: ny-snow-fall linear infinite;
   will-change: transform;
 }
+.ny-snow-flake {
+  display: block;
+  border-radius: 9999px;
+  /* мягкий хлопок: белая сердцевина, края растворяются; холодная тень,
+     чтобы снег читался и на светлом фоне */
+  background: radial-gradient(circle, #fff 0%, #fff 45%, rgba(255, 255, 255, 0.55) 70%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: 0 0 3px 0.5px rgba(126, 140, 158, 0.55);
+  animation: ny-snow-sway ease-in-out infinite alternate;
+}
 @keyframes ny-snow-fall {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(var(--ny-sway), 52vh, 0) rotate(90deg); }
-  100% { transform: translate3d(0, 104vh, 0) rotate(180deg); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 104vh, 0); }
+}
+@keyframes ny-snow-sway {
+  from { transform: translateX(calc(var(--ny-sway) * -0.5)); }
+  to { transform: translateX(calc(var(--ny-sway) * 0.5)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ny-snowflake { display: none; }
+  .ny-snow-fall { display: none; }
 }
 
 /* Место под полосу прокрутки зарезервировано всегда: иначе при переходе с

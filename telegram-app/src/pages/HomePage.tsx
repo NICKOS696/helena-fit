@@ -4,8 +4,6 @@ import { newsApi } from '@/lib/api'
 import { Card } from '@/components/Card'
 import { Sparkles, ChevronRight } from 'lucide-react'
 import { optUrl, thumbFallback } from '@/utils/thumb'
-import { NewYearSnow } from '@/components/NewYearSnow'
-import { isNewYearMood } from '@/lib/newYear'
 
 // Куда ведёт новость: связанный сборник, иначе — страница новости (если есть текст)
 const newsTarget = (item: any): string | null => {
@@ -39,7 +37,6 @@ export const HomePage = () => {
 
   return (
     <div className="pb-4">
-      {isNewYearMood() && <NewYearSnow />}
       {/* Hero Section - Логотип */}
       <div className="mb-5">
         <img

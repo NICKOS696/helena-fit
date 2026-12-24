@@ -2,6 +2,8 @@ import { useRef } from 'react'
 import { Outlet } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { useSwipeBack } from '@/hooks/useSwipeBack'
+import { NewYearSnow } from './NewYearSnow'
+import { isNewYearMood } from '@/lib/newYear'
 
 export const Layout = () => {
   const pageRef = useRef<HTMLDivElement>(null)
@@ -25,6 +27,8 @@ export const Layout = () => {
       <div ref={pageRef}>
         <Outlet />
       </div>
+      {/* новогодний снег — на всех экранах, до 10 января */}
+      {isNewYearMood() && <NewYearSnow />}
       <BottomNav />
     </div>
   )

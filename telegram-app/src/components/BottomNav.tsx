@@ -5,8 +5,6 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { getTelegramUser } from "@/lib/telegram";
 import { clientsApi } from "@/lib/api";
-import { NavGarland } from "./NavGarland";
-import { isNewYearMood } from "@/lib/newYear";
 
 const navItems = [
   { path: "/", icon: Home, label: "Главная" },
@@ -38,8 +36,7 @@ export const BottomNav = () => {
       className="fixed bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[480px] bg-white/95 backdrop-blur border-t border-gray-100 z-50"
       style={{ paddingBottom: "var(--app-safe-bottom)" }}
     >
-      {isNewYearMood() && <NavGarland />}
-      <div className="relative flex justify-around items-center h-16">
+      <div className="flex justify-around items-center h-16">
         {navItems.map(({ path, icon: Icon, label }, idx) => (
           <Fragment key={path}>
             {/* Курс — круглая кнопка по центру. Пока тест: видит только владелец */}
