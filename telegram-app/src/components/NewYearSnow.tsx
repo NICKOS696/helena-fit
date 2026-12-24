@@ -25,7 +25,7 @@ const COUNT = 28
 
 const FLAKES = Array.from({ length: COUNT }, (_, i) => {
   const layer = i % 3 // 0 — дальний, 1 — средний, 2 — ближний
-  const size = [8, 13, 19][layer] + rnd(i, 1) * [3, 4, 8][layer]
+  const size = [7, 10, 13][layer] + rnd(i, 1) * [2, 3, 3][layer]
   const dur = [22, 16, 12][layer] + rnd(i, 2) * 6
   return {
     left: rnd(i, 3) * 100,
@@ -38,7 +38,7 @@ const FLAKES = Array.from({ length: COUNT }, (_, i) => {
     blur: layer === 2 && rnd(i, 8) > 0.5 ? 0.6 : 0,
     // мелким — простой рисунок, крупным — с веточками
     arm: layer === 0 ? (rnd(i, 9) > 0.5 ? 0 : 1) : 1 + Math.floor(rnd(i, 9) * 3),
-    stroke: [2.4, 1.9, 1.5][layer],
+    stroke: [2.4, 2.1, 1.8][layer],
     spin: (rnd(i, 10) > 0.5 ? 1 : -1) * (14 + rnd(i, 11) * 14),
   }
 })
