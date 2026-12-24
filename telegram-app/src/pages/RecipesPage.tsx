@@ -87,8 +87,8 @@ export const RecipesPage = () => {
   return (
     <div className="px-4 pt-3 pb-4 space-y-3">
       <div className="space-y-4">
-        {collections.map((collection: any) => (
-          <Card key={collection.id} className={clsx("!p-0 overflow-hidden", collection.isInDevelopment && "opacity-90")}>
+        {collections.map((collection: any, idx: number) => (
+          <Card key={collection.id} snow={idx} className={clsx("!p-0 overflow-hidden", collection.isInDevelopment && "opacity-90")}>
             {/* Картинка с закругленными углами */}
             {collection.coverImage && (
               <div className="relative bg-gray-100">

@@ -64,12 +64,13 @@ export const HomePage = () => {
           </Card>
         ) : (
           <div className="space-y-4">
-            {news.map((item: any) => {
+            {news.map((item: any, idx: number) => {
               const target = newsTarget(item)
               return (
                 // Карточка нажимается целиком
                 <Card
                   key={item.id}
+                  snow={idx}
                   className="!p-0 overflow-hidden"
                   onClick={target ? () => navigate(target) : undefined}
                 >

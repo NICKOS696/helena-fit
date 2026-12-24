@@ -5,6 +5,8 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { getTelegramUser } from "@/lib/telegram";
 import { clientsApi } from "@/lib/api";
+import { isNewYearMood } from "@/lib/newYear";
+import { SnowCapRound } from "./SnowCap";
 
 const navItems = [
   { path: "/", icon: Home, label: "Главная" },
@@ -36,6 +38,21 @@ export const BottomNav = () => {
       className="fixed bottom-0 left-0 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[480px] bg-white/95 backdrop-blur border-t border-gray-100 z-50"
       style={{ paddingBottom: "var(--app-safe-bottom)" }}
     >
+      {/* новогодний сугроб: снег понемногу «наметает» на верхний край меню */}
+      {isNewYearMood() && (
+        <svg
+          className="ny-drift pointer-events-none absolute left-0 bottom-full w-full"
+          viewBox="0 0 360 14"
+          height="14"
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <path
+            d="M0 14V9C18 4 42 3 68 7s44 4 70 1 52-6 80-2 50 5 78 1 46-4 64 1v6Z"
+            fill="#fff"
+          />
+        </svg>
+      )}
       <div className="flex justify-around items-center h-16">
         {navItems.map(({ path, icon: Icon, label }, idx) => (
           <Fragment key={path}>
@@ -49,10 +66,11 @@ export const BottomNav = () => {
                   <>
                     <span
                       className={clsx(
-                        "box-content flex items-center justify-center w-[52px] h-[52px] -mt-[26px] mb-0 rounded-full text-white border-2 border-white shadow-[0_6px_14px_rgba(60,70,40,0.28)] transition-colors",
+                        "relative box-content flex items-center justify-center w-[52px] h-[52px] -mt-[26px] mb-0 rounded-full text-white border-2 border-white shadow-[0_6px_14px_rgba(60,70,40,0.28)] transition-colors",
                         isActive ? "bg-primary-dark" : "bg-primary",
                       )}
                     >
+                      {isNewYearMood() && <SnowCapRound />}
                       <Flame className="w-6 h-6" strokeWidth={1.8} />
                     </span>
                     <span
