@@ -7,6 +7,9 @@ import { optUrl, thumbFallback } from '@/utils/thumb'
 
 // Куда ведёт новость: связанный сборник, иначе — страница новости (если есть текст)
 const newsTarget = (item: any): string | null => {
+  // Новость-ссылка на экран бота: в тексте новости только путь, например «/gifts»
+  const inner = (item.content || '').replace(/<[^>]*>/g, '').trim()
+  if (/^\/[a-z][a-z0-9/-]*$/.test(inner)) return inner
   if (item.workoutLinks?.[0]) return `/workouts/${item.workoutLinks[0].collectionId}`
   if (item.recipeLinks?.[0]) return `/recipes/${item.recipeLinks[0].collectionId}`
   if (item.content && item.content.trim()) return `/news/${item.id}`
