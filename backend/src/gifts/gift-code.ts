@@ -8,11 +8,9 @@ export const newGiftCode = (): string =>
     .slice(0, 14)
     .padEnd(14, '0');
 
-// Пока подарки на проверке — покупать в подарок могут только владелец и Елена.
-// Открыть подарок по ссылке может любой. Для запуска: вернуть true всем.
-const GIFT_BUYER_IDS = ['89761488', '449178486'];
-export const canBuyGift = (telegramId?: string): boolean =>
-  !!telegramId && GIFT_BUYER_IDS.includes(String(telegramId));
+// Покупка в подарок открыта всем с 25.12.2026 (до этого — только владелец и Елена).
+// Открыть подарок по ссылке может любой.
+export const canBuyGift = (telegramId?: string): boolean => !!telegramId;
 
 export const BOT_USERNAME =
   process.env.TELEGRAM_BOT_USERNAME || 'Helena_Bodyfit_bot';

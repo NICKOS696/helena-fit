@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { ArrowLeft, X, Copy, Check, CreditCard, MessageCircle, Gift } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { paymeApi } from '@/lib/api'
-import { isPreviewUser } from '@/lib/preview'
 import { showPaymentError } from '@/lib/payments'
 import {
   RUBLE_CARD,
@@ -42,7 +41,7 @@ export const PaymentMethodSheet = ({
   const [giftLoading, setGiftLoading] = useState(false)
   const navigate = useNavigate()
   // Подарки пока на проверке — видят только владелец и Елена
-  const canGift = isPreviewUser() && !!collectionId && !!collectionType
+  const canGift = !!collectionId && !!collectionType
   const onGiftsPage = !!startInGift
   const [copied, setCopied] = useState(false)
 
